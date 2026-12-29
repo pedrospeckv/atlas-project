@@ -1,3 +1,4 @@
+import { BOTAO } from "@/components/design/botao";
 import path from "node:path";
 import Link from "next/link";
 import { ListaDeFontes } from "@/components/design/ListaDeFontes";
@@ -48,7 +49,7 @@ export default async function NotaPage({
             {em3(vn, (n) => n.pasta.toUpperCase())}
           </p>
           <h1 className="mt-4 font-serif text-5xl leading-[0.95] tracking-tight text-zinc-50 [text-wrap:balance] md:text-7xl">{em3(vn, (n) => n.titulo)}</h1>
-          <p className="mt-4 font-mono text-[11px] text-zinc-500">
+          <p className="mt-4 font-mono text-xs text-zinc-500">
             <L pt="última edição em" en="last edited on" es="última edición el" /> <Data v={nota.atualizadaEm} />
           </p>
         </header>
@@ -102,14 +103,14 @@ export default async function NotaPage({
 
         {ligados.length > 0 && (
           <nav className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="mr-1 font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+            <span className="mr-1 font-mono text-xs uppercase tracking-widest text-zinc-500">
               <L pt="no atlas" en="in the atlas" es="en el atlas" />
             </span>
             {ligados.map((a) => (
               <Link
                 key={a.id}
                 href={a.href}
-                className="rounded-full border border-zinc-800 px-3 py-1 text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500"
+                className={BOTAO}
               >
                 <RotuloDoAlvo alvo={a} traducoes={traducoes} />
               </Link>

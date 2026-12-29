@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { criarLeitorSSE, interpretarDado } from "./sse";
 import { fontesCitadas, marcarCitacoes } from "./citacoes";
-import { CONFIG_INICIAL, mascarar, normalizarBaseUrl, problemaNaBaseUrl, problemaNaConfig } from "./chave";
+import { CONFIG_INICIAL, lerConfig, mascarar, normalizarBaseUrl, problemaNaBaseUrl, problemaNaConfig } from "./chave";
 import { INSTRUCOES, blocoDoPeriodo, limparLigacoes, rotuloDeFonte, sugestoesPara, type ContextoDoPeriodo } from "./contexto";
 import { responder, type EventoDoTutor } from "./provedores";
 
@@ -75,6 +75,13 @@ describe("configuração da chave", () => {
     expect(problemaNaConfig({ ...CONFIG_INICIAL, chave: "sk-ant-abc", modelo: "gpt-x" })).toMatch(/modelo/);
     const openai = { ...CONFIG_INICIAL, provedor: "openai" as const, chave: "sk-1", modelo: "gpt-x" };
     expect(problemaNaConfig(openai)).toBeNull();
+  });
+
+  it("chave guardada com um modelo que saiu da lista continua valendo, na mesma família", () => {
+    const guardada = JSON.stringify({ ...CONFIG_INICIAL, chave: "sk-ant-abc", modelo: "claude-sonnet-5-5" });
+    vi.stubGlobal("window", { sessionStorage: { getItem: () => guardada }, localStorage: { getItem: () => null } });
+    expect(lerConfig()).toMatchObject({ chave: "sk-ant-abc", modelo: "claude-sonnet-5-6" });
+    vi.unstubAllGlobals();
   });
 
   it("exige https, exceto na própria máquina, onde a chave é opcional", () => {

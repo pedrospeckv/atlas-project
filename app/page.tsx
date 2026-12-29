@@ -3,12 +3,13 @@ import { Atlas } from "@/components/atlas/Atlas";
 import { L } from "@/components/i18n/L";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
 import { carregarAcervo } from "@/lib/conteudo/carregar";
+import { acervoDoMapa } from "@/lib/conteudo/mapa";
 import { carregarMundo } from "@/lib/geo/mundo";
 
 export const metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
-  const acervo = await carregarAcervo(path.join(process.cwd(), "conteudo"));
+  const acervo = acervoDoMapa(await carregarAcervo(path.join(process.cwd(), "conteudo")));
   const mundo = await carregarMundo();
 
   return (
@@ -36,7 +37,7 @@ export default async function Home() {
         quantos nomes de país cabem escritos nele. A prosa não estica junto —
         cada bloco de texto do Atlas carrega o seu próprio `max-w`.
       */}
-      <div className="mx-auto flex max-w-[1700px] flex-col items-center gap-6 overflow-x-clip px-4 py-6">
+      <div className="mx-auto flex max-w-[1700px] flex-col items-center gap-6 overflow-x-clip px-4 pb-6 pt-4">
         <Atlas
           mundo={mundo}
           paises={acervo.paises}

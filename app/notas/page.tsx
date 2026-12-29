@@ -93,7 +93,7 @@ export default async function NotasPage() {
 
         {[...porPasta.entries()].map(([pasta, notas]) => (
           <section key={pasta} className="space-y-1">
-            <h2 className="border-b border-zinc-800 pb-2 font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+            <h2 className="border-b border-zinc-800 pb-2 font-mono text-xs uppercase tracking-widest text-zinc-500">
               {em3(variantes(traducoes, `no:${notas[0]!.id}`, notas[0]!), (nn) => nn.pasta)}
             </h2>
             <ul>
@@ -106,7 +106,7 @@ export default async function NotasPage() {
                     {em3(variantes(traducoes, `no:${n.id}`, n), (nn) => nn.titulo)}
                   </Link>
                   {n.alvos.length > 0 && (
-                    <span className="font-mono text-[10px] text-zinc-500">
+                    <span className="font-mono text-xs text-zinc-500">
                       {n.alvos
                         .map((a) => alvos[a])
                         .filter((x) => x !== undefined)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Imagem } from "@/components/conteudo/Imagem";
 import { Prosa } from "@/components/conteudo/Prosa";
 import type { Alvos } from "@/lib/conteudo/ligacoes";
 import type { Bloco } from "@/lib/conteudo/bloco";
@@ -53,11 +54,10 @@ export function BlocoNarrado({
   const bloco = variantes?.[idioma] ?? blocoPt;
   const rotulo = rotulos?.[idioma] ?? rotuloPt;
   const moldura = useRef<HTMLDivElement>(null);
-  const foto = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const alvo = moldura.current;
-    const img = foto.current;
+    const img = alvo?.querySelector("img");
     if (!alvo || !img) return;
 
     /*
@@ -117,7 +117,7 @@ export function BlocoNarrado({
         </div>
 
         <div className="space-y-5">
-          <h3 className="font-serif text-2xl leading-tight tracking-tight text-zinc-50 transition-colors duration-300 group-hover:text-amber-500/90 md:text-3xl">
+          <h3 className="font-serif text-2xl leading-tight tracking-tight text-zinc-50 transition-colors duration-300 group-hover:text-amber-500 md:text-3xl">
             {bloco.titulo}
           </h3>
 
@@ -136,11 +136,9 @@ export function BlocoNarrado({
                  */
                 className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 transition-colors duration-500 will-change-transform group-hover:border-amber-500/40"
               >
-                <img
-                  ref={foto}
+                <Imagem
                   src={bloco.imagem.url}
                   alt={bloco.imagem.alt}
-                  loading="lazy"
                   /*
                    * 128% de altura, ancorada no topo: é a folga que o deslize
                    * consome. Com 100% a paralaxe mostraria o fundo da moldura
@@ -153,17 +151,17 @@ export function BlocoNarrado({
 
               <figcaption className="space-y-1">
                 {bloco.imagem.legenda && (
-                  <p className="text-xs leading-relaxed text-zinc-400">
+                  <p className="text-xs leading-relaxed text-zinc-400 [text-wrap:balance]">
                     {bloco.imagem.legenda}
                   </p>
                 )}
-                <p className="font-mono text-[10px] tracking-wide text-zinc-600">
+                <p className="font-mono text-xs tracking-wide text-zinc-500">
                   {bloco.imagem.origem ? (
                     <a
                       href={bloco.imagem.origem}
                       target="_blank"
                       rel="noreferrer"
-                      className="hover:text-amber-500/70"
+                      className="hover:text-amber-500"
                     >
                       {bloco.imagem.credito}
                     </a>

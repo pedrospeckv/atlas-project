@@ -1,9 +1,13 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { Imagem } from "@/components/conteudo/Imagem";
+import { BOTAO, BOTAO_PRINCIPAL } from "@/components/design/botao";
 import { resumoDe, type Pais, type Periodo } from "@/lib/conteudo/pais";
 import { rotuloDeData } from "@/lib/conteudo/tempo";
 import { nomeDoPais } from "@/lib/i18n/paises";
+import { rolagem } from "@/lib/ui/movimento";
 import { useTextos } from "@/lib/i18n/textos";
 import { TEXTOS_CARTAO_DO_PAIS } from "./textos/CartaoDoPais.textos";
 
@@ -16,6 +20,8 @@ interface Props {
   /** A entidade da base no ponto clicado: "Holy Roman Empire" em 1337, onde hoje é a Alemanha. */
   entidade?: string | null;
   ano?: string;
+  /** Leva o foco ao cartão quando ele abre: para quem chegou pela busca, no teclado. */
+  focar?: boolean;
   onFechar: () => void;
 }
 
@@ -29,19 +35,26 @@ function semMarcacao(t: string): string {
  * imagem, um resumo e a porta para o dossiê. Antes o clique só selecionava e
  * escrevia uma linha embaixo do mapa, e quem esperava entrar no país não entrava.
  */
-export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, onFechar }: Props) {
+export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, focar = false, onFechar }: Props) {
   const t = useTextos(TEXTOS_CARTAO_DO_PAIS);
   const nome = pais ? nomeDoPais(pais.nome, t.idioma) : (nomeSemDossie ?? "");
+  const cartao = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focar) cartao.current?.focus({ preventScroll: true });
+    /* No celular ele abre embaixo do mapa, que em tela baixa é fora de vista. */
+    cartao.current?.scrollIntoView?.({ block: "nearest", behavior: rolagem() });
+  }, [focar, nome]);
   return (
     <section
+      ref={cartao}
+      tabIndex={-1}
       aria-label={t("paisSelecionado")}
-      className="fixed inset-x-3 bottom-3 z-30 max-h-[70dvh] overflow-auto rounded-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-none sm:w-80 sm:max-w-[calc(100%-1.5rem)] sm:overflow-hidden border border-zinc-700/60 bg-zinc-950/80 shadow-2xl shadow-black/30 backdrop-blur-xl"
+      className="mt-2 w-full scroll-mt-20 scroll-mb-3 rounded-2xl border border-zinc-700/60 bg-zinc-950 sm:absolute sm:right-3 sm:top-3 sm:z-20 sm:mt-0 sm:max-h-[calc(100%-1.5rem)] sm:w-80 sm:overflow-auto sm:overscroll-contain sm:bg-zinc-950/90 sm:shadow-2xl sm:shadow-black/30 sm:backdrop-blur-xl"
     >
       {periodo?.imagem && (
-        // eslint-disable-next-line @next/next/no-img-element -- imagem do Commons, já hospedada lá
-        <img src={periodo.imagem.url} alt={periodo.imagem.alt} className="aspect-video w-full object-cover" />
+        <Imagem src={periodo.imagem.url} alt={periodo.imagem.alt} className="hidden h-32 w-full object-cover sm:block" />
       )}
-      <div className="space-y-2 p-4">
+      <div className="space-y-2 px-4 pt-4">
         {entidade && (
           <p className="text-xs text-zinc-400 [text-wrap:balance]">
             {t("pontoEm", { ano: ano ?? "" })}<span className="text-zinc-200">{entidade}</span>
@@ -62,7 +75,7 @@ export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, onFe
               })}
             </p>
             {resumoDe(periodo) && (
-              <p className="line-clamp-4 text-sm leading-relaxed text-zinc-400 [text-wrap:pretty]">
+              <p className="line-clamp-2 sm:line-clamp-4 text-sm leading-relaxed text-zinc-400 [text-wrap:pretty]">
                 {semMarcacao(resumoDe(periodo)!)}
               </p>
             )}
@@ -70,18 +83,19 @@ export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, onFe
         ) : (
           <p className="text-sm leading-relaxed text-zinc-400">{t("naoExistia", { nome })}</p>
         )}
-        <div className="flex flex-wrap items-center gap-2 pt-2">
+        {/* Presas embaixo: com texto longo o cartão rola, e abrir e fechar continuam à mão. */}
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 rounded-b-2xl bg-zinc-950 px-4 pb-4 pt-2">
           {pais ? (
             <Link
               href={periodo ? `/pais/${pais.iso}/${periodo.id}` : `/pais/${pais.iso}`}
-              className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]"
+              className={BOTAO_PRINCIPAL}
             >
               {t("abrirDossie")}
             </Link>
           ) : (
             <a
               href="https://github.com/pedrospeckv/globe-project/blob/master/CONTRIBUTING.md"
-              className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+              className={BOTAO}
             >
               {t("comoContribuir")}
             </a>
@@ -90,7 +104,7 @@ export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, onFe
             /* `#tutor` abre o painel do tutor já na chegada: ver `Tutor`. */
             <Link
               href={`/pais/${pais.iso}/${periodo.id}#tutor`}
-              className="rounded-xl border border-amber-500/50 px-4 py-2 text-sm text-amber-300 transition-colors hover:border-amber-400 hover:bg-amber-500/10"
+              className={BOTAO}
             >
               {t("perguntar")}
             </Link>
@@ -98,9 +112,11 @@ export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, onFe
           <button
             type="button"
             onClick={onFechar}
-            className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-400 hover:bg-zinc-800"
+            aria-label={t("fechar")}
+            title={t("fechar")}
+            className={`${BOTAO} ml-auto text-lg leading-none`}
           >
-            {t("fechar")}
+            ×
           </button>
         </div>
       </div>

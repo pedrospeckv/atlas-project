@@ -1,6 +1,7 @@
 "use client";
 
 import { useIdioma } from "@/lib/i18n/idioma";
+import { Imagem } from "./Imagem";
 
 /**
  * O retrato de uma chapa. Componente de cliente só porque `alt` é atributo: o
@@ -17,5 +18,5 @@ export function RetratoDeChapa({
   className?: string;
 }) {
   const [idioma] = useIdioma();
-  return <img src={src} alt={alt[idioma]} loading="lazy" className={className} />;
+  return <Imagem src={src} alt={alt[idioma]} compacta className={className} />;
 }

@@ -46,7 +46,7 @@ Nada aqui relicencia obra de outros. Três casos importam:
 
 - **Natural Earth** (`public/geo/fatias/locais/2018.json`) — domínio público. Fica
   domínio público.
-- **Relevo** (`public/geo/relevo.png`, `sombreado.png`, `profundidade.png`) —
+- **Relevo** (`public/geo/relevo.webp`, `sombreado.webp`, `profundidade.webp`) —
   derivado dos Terrain Tiles do programa Open Data da AWS (formato terrarium,
   zoom 4) por `scripts/preparar-relevo.ts`, que reprojeta para equirretangular e
   calcula o sombreamento. Nesse zoom as fontes são as bases globais **ETOPO1**

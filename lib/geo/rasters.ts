@@ -30,9 +30,9 @@ function imagem(url: string): Promise<HTMLImageElement> {
 export function carregarRasters(): Promise<Rasters> {
   if (!pedido) {
     pedido = Promise.all([
-      imagem("/geo/relevo.png"),
-      imagem("/geo/sombreado.png"),
-      imagem("/geo/profundidade.png"),
+      imagem("/geo/relevo.webp"),
+      imagem("/geo/sombreado.webp"),
+      imagem("/geo/profundidade.webp"),
     ])
       .then(([relevo, sombreado, profundidade]) => ({ relevo, sombreado, profundidade }))
       .catch((e) => {

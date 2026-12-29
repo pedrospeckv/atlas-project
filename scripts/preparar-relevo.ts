@@ -3,6 +3,11 @@
  * Gera o relevo do globo e do mapa a partir de altimetria aberta.
  *
  *   pnpm tsx scripts/preparar-relevo.ts
+ *   cd public/geo
+ *   pnpm dlx sharp-cli -i relevo.png sombreado.png profundidade.png -o . -f webp -q 90
+ *   rm relevo.png sombreado.png profundidade.png
+ *
+ * O site serve os WebP: um terço do peso, com erro médio abaixo de 1 em 255.
  *
  * Saídas, todas equirretangulares (o mapeamento UV da esfera e o do modo mapa):
  *

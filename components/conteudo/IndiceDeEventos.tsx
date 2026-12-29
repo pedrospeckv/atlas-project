@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { rotuloDeAnoHistorico } from "@/lib/conteudo/tempo";
 import { useIdioma } from "@/lib/i18n/idioma";
+import { rolagem } from "@/lib/ui/movimento";
 
 interface Item {
   id: string;
-  ano: string;
+  /** O ano escrito: -221 é 221 a.C. */
+  ano: number;
   titulo: string;
   /** O título nos outros idiomas; sem ele, o português. */
   en?: string;
@@ -46,7 +49,7 @@ export function IndiceDeEventos({ itens }: { itens: Item[] }) {
     const item = ativo && lista.current?.querySelector(`[data-id="${CSS.escape(ativo)}"]`);
     if (!caixa || !item) return;
     const d = item.getBoundingClientRect().top - caixa.getBoundingClientRect().top;
-    caixa.scrollTo({ top: caixa.scrollTop + d - caixa.clientHeight / 3, behavior: "smooth" });
+    caixa.scrollTo({ top: caixa.scrollTop + d - caixa.clientHeight / 3, behavior: rolagem() });
   }, [ativo]);
 
   return (
@@ -58,13 +61,13 @@ export function IndiceDeEventos({ itens }: { itens: Item[] }) {
             <a
               href={`#${i.id}`}
               aria-current={aceso ? "location" : undefined}
-              className={`-ml-px grid grid-cols-[2.5rem_1fr] gap-2 border-l py-1.5 pl-3 pr-1 text-xs leading-snug transition-colors [text-wrap:pretty] ${
+              className={`-ml-px grid grid-cols-[minmax(2.5rem,auto)_1fr] gap-2 border-l py-1.5 pl-3 pr-1 text-xs leading-snug transition-colors [text-wrap:pretty] ${
                 aceso
                   ? "border-amber-500 text-zinc-100"
                   : "border-transparent text-zinc-500 hover:border-zinc-600 hover:text-zinc-200"
               }`}
             >
-              <span className={`font-mono text-[10px] ${aceso ? "text-amber-500" : "text-zinc-600"}`}>{i.ano}</span>
+              <span className={`font-mono text-xs ${aceso ? "text-amber-500" : "text-zinc-500"}`}>{rotuloDeAnoHistorico(i.ano, idioma)}</span>
               <span>{(idioma === "en" ? i.en : idioma === "es" ? i.es : undefined) ?? i.titulo}</span>
             </a>
           </li>

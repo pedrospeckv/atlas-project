@@ -29,21 +29,24 @@ export function rampa(v: number, de: number, ate: number): number {
   return x * x * (3 - 2 * x);
 }
 
-/** A família da Garamond carregada pelo `next/font`, cujo nome tem hash. */
-function serif(): string {
-  if (typeof document === "undefined") return "Georgia, serif";
-  const v = getComputedStyle(document.documentElement).getPropertyValue("--font-garamond").trim();
-  return v ? `${v}, Georgia, serif` : "Georgia, serif";
+/** As famílias carregadas pelo `next/font`, cujo nome tem hash: o canvas não lê `var()`. */
+function familias() {
+  const de = (variavel: string, reserva: string) => {
+    if (typeof document === "undefined") return reserva;
+    const v = getComputedStyle(document.documentElement).getPropertyValue(variavel).trim();
+    return v ? `${v}, ${reserva}` : reserva;
+  };
+  return { serif: de("--font-garamond", "Georgia, serif"), sans: de("--font-geist-sans", "system-ui, sans-serif") };
 }
 
 type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
-function vestir(ctx: Ctx, destaque: boolean, familiaSerif: string) {
+function vestir(ctx: Ctx, destaque: boolean, { serif, sans }: ReturnType<typeof familias>) {
   if (destaque) {
-    ctx.font = `500 ${FONTE_DESTAQUE}px ${familiaSerif}`;
+    ctx.font = `500 ${FONTE_DESTAQUE}px ${serif}`;
     ctx.letterSpacing = ESPACO_DESTAQUE;
   } else {
-    ctx.font = `500 ${FONTE}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.font = `500 ${FONTE}px ${sans}`;
     ctx.letterSpacing = "0px";
   }
 }
@@ -57,7 +60,7 @@ const textoDe = (nome: string, destaque: boolean) => (destaque ? nome.toUpperCas
  */
 export function criarMedidor(ctx: CanvasRenderingContext2D) {
   const memoria = new Map<string, number>();
-  const familia = serif();
+  const familia = familias();
   return (nome: string, destaque = false) => {
     const chave = (destaque ? "D" : "c") + nome;
     let w = memoria.get(chave);
@@ -76,7 +79,7 @@ export function criarMedidor(ctx: CanvasRenderingContext2D) {
  */
 export function desenharRotulos(ctx: CanvasRenderingContext2D, rotulos: Rotulo[], claro: boolean) {
   const c = ctx as Ctx;
-  const familia = serif();
+  const familia = familias();
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineJoin = "round";

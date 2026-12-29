@@ -207,7 +207,9 @@ describe("página de período", () => {
 
   it("volta para o dossiê do país", async () => {
     const { container } = await pagina("BRA", "br-imperio");
-    expect(container.querySelector("a")?.getAttribute("href")).toBe("/pais/BRA");
+    /* A seta, e não a marca ao lado dela, que leva sempre ao globo. */
+    const volta = [...container.querySelectorAll("header a")].find((l) => l.textContent?.includes("←"));
+    expect(volta?.getAttribute("href")).toBe("/pais/BRA");
     expect(container.textContent).toContain("Brasil");
   });
 

@@ -63,12 +63,12 @@ export function CampoDeBusca({
         placeholder={placeholder}
         onChange={(e) => aoMudar(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
+          if (e.key === "Escape" && valor) {
             e.preventDefault();
             aoMudar("");
           }
         }}
-        className="w-full rounded-lg border border-zinc-800 bg-zinc-900/60 py-2 pl-9 pr-9 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 hover:border-zinc-700 focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 sm:w-64
+        className="controle w-full rounded-lg border border-zinc-700 bg-zinc-900/60 pl-9 pr-11 text-base text-zinc-100 transition-colors placeholder:text-zinc-500 hover:border-zinc-600 sm:w-64 sm:text-sm
           [&::-webkit-search-cancel-button]:appearance-none"
       />
 
@@ -79,7 +79,7 @@ export function CampoDeBusca({
             aoMudar("");
             campo.current?.focus();
           }}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-500 transition-colors hover:text-amber-500 focus:outline-none focus-visible:ring-1 focus-visible:ring-amber-500/40"
+          className="controle absolute right-0 top-1/2 -translate-y-1/2 rounded-lg text-zinc-400 transition-colors hover:text-amber-500"
         >
           <IconeLimpar className="h-3.5 w-3.5" />
           <span className="sr-only">{rotuloLimpar}</span>

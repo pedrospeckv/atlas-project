@@ -23,7 +23,53 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/*
+ * Foco do teclado, igual em toda parte. Na camada base, para o componente que
+ * desenha o próprio foco (a barra de tempo, a busca) poder trocá-lo.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-amber-500);
+    outline-offset: 2px;
+  }
+
+  /* A origem da foto precisa ser reconhecível mesmo sem hover. */
+  figcaption a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (pointer: coarse), (width < 40rem) {
+    figcaption a {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+/*
+ * Alvo de um controle: 44 px no toque e em tela estreita, 36 px com ponteiro
+ * fino. Só o tamanho e o alinhamento; a pele vem de `components/design/botao.ts`.
+ */
+@utility controle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  @media (pointer: coarse), (width < 40rem) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 /* A assinatura começa pelo símbolo. Em telas estreitas só ele fica visível. */
@@ -43,6 +89,15 @@ body {
 .rolagem-fina {
   scrollbar-width: none;
   mask-image: linear-gradient(to bottom, transparent, #000 1rem, #000 calc(100% - 2.5rem), transparent);
+}
+
+/*
+ * O cinza de metadado do tema escuro, um tom acima do Tailwind: o 500 original
+ * dá 4,1:1 sobre a página e 3,7:1 sobre cartão, e o 600, 2,6:1. Este dá 5,9:1 e
+ * 5,2:1. O 600 fica para borda e traço, nunca para texto.
+ */
+.atlas-tema {
+  --color-zinc-500: #8b8b95;
 }
 
 /*

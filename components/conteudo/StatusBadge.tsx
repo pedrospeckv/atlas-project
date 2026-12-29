@@ -46,7 +46,7 @@ export function StatusBadge({ status }: { status: StatusAlegacao }) {
   const { texto, classe } = ROTULOS[status];
   return (
     <span
-      className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${classe}`}
+      className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider ${classe}`}
     >
       <L pt={texto[0]} en={texto[1]} es={texto[2]} />
     </span>

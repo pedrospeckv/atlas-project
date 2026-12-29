@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTextos } from "@/lib/i18n/textos";
+import { BOTAO } from "@/components/design/botao";
 import { AreaDaChave } from "./AreaDaChave";
 import { Resposta, type TurnoDoTutor } from "./Resposta";
 import { TEXTOS_TUTOR } from "./textos";
@@ -28,6 +29,9 @@ const novoId = () => `t${++proximoId}`;
  * numeradas, parar, refazer, copiar), mas a linguagem é a do dossiê: serifa nos
  * títulos, âmbar nas citações, e a fonte citada sempre uma fonte do próprio
  * período. Fechar o painel não apaga a conversa; recarregar a página apaga.
+ *
+ * O painel é um `<dialog>` modal do navegador: é ele que segura o Tab dentro do
+ * painel, tira a página de trás do leitor de tela e fecha no Escape.
  */
 export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
   const t = useTextos(TEXTOS_TUTOR);
@@ -40,6 +44,9 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
   const controle = useRef<AbortController | null>(null);
   const fio = useRef<HTMLDivElement>(null);
   const caixa = useRef<HTMLTextAreaElement>(null);
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const acionador = useRef<HTMLButtonElement>(null);
   const colado = useRef(true);
   const transmitindo = turnos.some((t) => t.estado === "transmitindo");
 
@@ -70,17 +77,9 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
 
   useEffect(() => {
     if (!aberto) return;
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (controle.current && !controle.current.signal.aborted) controle.current.abort();
-      else setAberto(false);
-    };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [aberto]);
-
-  useEffect(() => {
-    if (aberto && !editandoChave) caixa.current?.focus();
+    if (!dialogo.current?.open) dialogo.current?.showModal();
+    /* Na chave, o foco entra pelo título: o teclado do celular não cobre a explicação antes de ela ser lida. */
+    (editandoChave ? titulo : caixa).current?.focus();
   }, [aberto, editandoChave]);
 
   /* Segue o texto que chega, a menos que a pessoa tenha subido para reler. */
@@ -98,7 +97,7 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
       config.provedor === "anthropic"
         ? (MODELOS_ANTHROPIC.find((m) => m.id === config.modelo)?.nome ?? config.modelo)
         : config.modelo;
-    const resposta: TurnoDoTutor = { id: novoId(), papel: "assistant", texto: "", estado: "transmitindo", modelo };
+    const resposta: TurnoDoTutor = { id: novoId(), papel: "assistant", texto: "", estado: "transmitindo", modelo, idioma: t.idioma };
     const base = [...historico, pedido];
     setTurnos([...base, resposta]);
     setRascunho("");
@@ -106,9 +105,14 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
     colado.current = true;
     setAviso(t("estadoRespondendo"));
 
+    /*
+     * O raciocínio devolvido fica preso às instruções que o geraram, e elas mudam
+     * com o idioma: mandado de volta depois da troca, a API recusa a pergunta. A
+     * resposta em outro idioma segue só como texto.
+     */
     const mensagens: MensagemDoTutor[] = base
-      .filter((t) => t.estado === "ok" && t.texto)
-      .map((t) => ({ papel: t.papel, texto: t.texto, bruto: t.bruto }));
+      .filter((m) => m.estado === "ok" && m.texto)
+      .map((m) => ({ papel: m.papel, texto: m.texto, bruto: m.idioma === t.idioma ? m.bruto : undefined }));
     const ctrl = new AbortController();
     controle.current = ctrl;
 
@@ -178,32 +182,50 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
 
   return (
     <>
-      {!aberto && (
-        <button
-          type="button"
-          onClick={abrir}
-          aria-label={t("perguntarPeriodo")}
-          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 flex items-center gap-2 rounded-full border border-amber-500/40 bg-zinc-900/95 py-2.5 pl-3 pr-4 text-sm text-zinc-100 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:border-amber-500"
-        >
-          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-amber-500 font-serif text-sm text-zinc-950">
-            ?
-          </span>
-          <span className="sm:hidden">{t("perguntarCurto")}</span>
-          <span className="hidden sm:inline">{t("perguntarPeriodo")}</span>
-        </button>
-      )}
+      {/* Fica montado com o painel aberto: é para ele que o foco volta. */}
+      <button
+        ref={acionador}
+        type="button"
+        onClick={abrir}
+        aria-haspopup="dialog"
+        className="controle fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 gap-2 rounded-lg border border-amber-500/50 bg-zinc-900/95 px-3 text-sm text-zinc-100 shadow-lg shadow-black/30 backdrop-blur transition-colors hover:border-amber-500"
+      >
+        <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-amber-500 font-serif text-sm text-zinc-950">
+          ?
+        </span>
+        <span className="sm:hidden">{t("perguntarCurto")}</span>
+        <span className="hidden sm:inline">{t("perguntarPeriodo")}</span>
+      </button>
 
-      {aberto && (
-        <section
-          role="dialog"
-          aria-label={t("dialogoTutor", { rotulo: contexto.rotulo })}
-          className="tutor-painel fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/50 sm:w-[28rem]"
-        >
+      <dialog
+        ref={dialogo}
+        aria-label={t("dialogoTutor", { rotulo: contexto.rotulo })}
+        onClose={() => {
+          setAberto(false);
+          acionador.current?.focus({ preventScroll: true });
+        }}
+        /* O primeiro Escape interrompe a resposta; o seguinte fecha. */
+        onCancel={(e) => {
+          if (controle.current && !controle.current.signal.aborted) {
+            e.preventDefault();
+            controle.current.abort();
+          }
+        }}
+        /* Só o fundo tem o próprio diálogo como alvo do clique. */
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+        className="tutor-painel fixed inset-y-0 left-auto right-0 h-dvh max-h-none w-full max-w-none flex-col border-l border-zinc-800 bg-zinc-950 text-zinc-100 shadow-2xl shadow-black/50 backdrop:bg-black/40 open:flex sm:w-[28rem]"
+      >
+        {aberto && (
+          <>
           <header className="flex items-start gap-3 border-b border-zinc-800 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[10px] tracking-widest text-amber-500">{t("tutor")}</p>
-              <h2 className="truncate font-serif text-xl text-zinc-100">{contexto.rotulo}</h2>
-              <p className="font-mono text-[11px] text-zinc-500">
+              <p className="font-mono text-xs tracking-widest text-amber-500">{t("tutor")}</p>
+              <h2 ref={titulo} tabIndex={-1} className="font-serif text-xl leading-tight text-zinc-100 outline-none [text-wrap:balance]">
+                {contexto.rotulo}
+              </h2>
+              <p className="mt-1 font-mono text-xs text-zinc-400">
                 {contexto.pais} · {contexto.intervalo}
               </p>
             </div>
@@ -212,7 +234,7 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
                 type="button"
                 onClick={() => setEditandoChave(true)}
                 title={t("tituloChave", { chave: mascarar(config.chave), host: hostDe(config) })}
-                className="mt-1 rounded-full border border-zinc-700 px-2.5 py-1 font-mono text-[11px] text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
+                className={BOTAO}
               >
                 <span className="hidden sm:inline">
                   {config.provedor === "anthropic" ? "Anthropic" : hostDe(config)} ·{" "}
@@ -222,16 +244,16 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
             )}
             <button
               type="button"
-              onClick={() => setAberto(false)}
+              onClick={() => dialogo.current?.close()}
               aria-label={t("fecharTutor")}
-              className="mt-1 grid h-8 w-8 place-items-center rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              className={`${BOTAO} text-lg leading-none`}
             >
               ×
             </button>
           </header>
 
           {editandoChave ? (
-            <div className="flex-1 overflow-y-auto px-5 py-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
               <AreaDaChave
                 inicial={config ?? CONFIG_INICIAL}
                 temSalva={!!config}
@@ -248,19 +270,19 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
                   const el = e.currentTarget;
                   colado.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
                 }}
-                className="flex-1 space-y-6 overflow-y-auto px-5 py-5"
+                className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5"
               >
                 {turnos.length === 0 ? (
                   <div>
-                    <p className="font-serif text-2xl leading-tight text-zinc-100">{t("aberturaTutor")}</p>
-                    <p className="mt-2 text-sm text-zinc-400">{t("aberturaFontes", { total: contexto.fontes.length })}</p>
+                    <p className="font-serif text-2xl leading-tight text-zinc-100 [text-wrap:balance]">{t("aberturaTutor")}</p>
+                    <p className="mt-2 text-sm text-zinc-400 [text-wrap:balance]">{t("aberturaFontes", { total: contexto.fontes.length })}</p>
                     <div className="mt-5 space-y-2">
                       {sugestoes.map((s) => (
                         <button
                           key={s}
                           type="button"
                           onClick={() => void perguntar(s, [])}
-                          className="block w-full rounded-lg border border-zinc-800 px-3 py-2.5 text-left text-sm text-zinc-300 transition-colors hover:border-amber-500/40 hover:text-zinc-100"
+                          className="block min-h-11 w-full rounded-lg border border-zinc-700 px-3 py-2.5 text-left text-sm text-zinc-300 transition-colors hover:border-amber-500/40 hover:text-zinc-100"
                         >
                           {s}
                         </button>
@@ -316,14 +338,14 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
                       }
                     }}
                     placeholder={t("perguntaPlaceholder")}
-                    className="max-h-40 min-h-[2.25rem] flex-1 resize-none bg-transparent px-1.5 py-1.5 text-base text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                    className="max-h-40 min-h-[2.25rem] flex-1 resize-none bg-transparent px-1.5 py-1.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
                   />
                   {transmitindo ? (
                     <button
                       type="button"
                       onClick={parar}
                       aria-label={t("pararResposta")}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-700 text-zinc-100 hover:bg-zinc-600"
+                      className="controle aspect-square shrink-0 rounded-lg bg-zinc-700 text-zinc-100 hover:bg-zinc-600"
                     >
                       <span className="block h-3 w-3 rounded-sm bg-current" />
                     </button>
@@ -332,18 +354,26 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
                       type="submit"
                       disabled={!rascunho.trim()}
                       aria-label={t("enviarPergunta")}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-500 text-zinc-950 transition-opacity disabled:opacity-30"
+                      className="controle aspect-square shrink-0 rounded-lg bg-amber-500 text-zinc-950 transition-opacity disabled:opacity-40"
                     >
                       ↑
                     </button>
                   )}
                 </div>
-                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-zinc-600">
+                <div className="mt-2 flex items-center justify-between gap-3 text-xs text-zinc-400">
                   {/* Atalho de teclado não diz nada a quem usa tela de toque. */}
                   <span className="hidden sm:inline">{t("atalhosTeclado")}</span>
                   <span className="sm:hidden" />
                   {turnos.length > 0 && !transmitindo && (
-                    <button type="button" onClick={() => setTurnos([])} className="hover:text-zinc-300">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTurnos([]);
+                        /* O botão some com a conversa; o foco vai para onde se escreve a próxima. */
+                        caixa.current?.focus();
+                      }}
+                      className={`${BOTAO} shrink-0`}
+                    >
                       {t("novaConversa")}
                     </button>
                   )}
@@ -354,8 +384,9 @@ export function Tutor({ contexto }: { contexto: ContextoDoPeriodo }) {
           <p role="status" aria-live="polite" className="sr-only">
             {aviso}
           </p>
-        </section>
-      )}
+          </>
+        )}
+      </dialog>
     </>
   );
 }

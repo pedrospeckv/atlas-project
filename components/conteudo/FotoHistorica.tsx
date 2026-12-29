@@ -1,5 +1,6 @@
 import type { Imagem } from "@/lib/conteudo/imagem";
 import { L } from "@/components/i18n/L";
+import { Imagem as Foto } from "./Imagem";
 
 /**
  * A moldura de imagem do memorial: 16/10, borda que acende em amber no hover,
@@ -9,9 +10,6 @@ import { L } from "@/components/i18n/L";
  * embaixo. Publicar imagem sob CC BY-SA sem atribuir é violar a licença, e
  * `Imagem` recusa os dois campos vazios justamente para que a legenda não
  * dependa de alguém lembrar.
- *
- * `<img>` e não `next/image` porque `next.config.ts` não declara
- * `remotePatterns` para upload.wikimedia.org.
  */
 /**
  * `anteriorAFotografia` liga a ressalva de período pré-fotográfico.
@@ -32,10 +30,9 @@ export function FotoHistorica({
     <figure className="group/foto space-y-2">
       <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 transition-colors duration-500 group-hover/foto:border-amber-500/40">
         <div className="relative aspect-[16/10]">
-          <img
+          <Foto
             src={imagem.url}
             alt={imagem.alt}
-            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-700 group-hover/foto:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/40 to-transparent opacity-0 transition-opacity duration-500 group-hover/foto:opacity-100" />
@@ -44,15 +41,15 @@ export function FotoHistorica({
 
       <figcaption className="space-y-1">
         {imagem.legenda && (
-          <p className="text-xs leading-relaxed text-zinc-400">{imagem.legenda}</p>
+          <p className="text-xs leading-relaxed text-zinc-400 [text-wrap:balance]">{imagem.legenda}</p>
         )}
-        <p className="font-mono text-[10px] tracking-wide text-zinc-600">
+        <p className="font-mono text-xs tracking-wide text-zinc-500">
           {imagem.origem ? (
             <a
               href={imagem.origem}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-amber-500/70"
+              className="hover:text-amber-500"
             >
               {imagem.credito}
             </a>
@@ -71,7 +68,7 @@ export function FotoHistorica({
           o século XIV.
         */}
         {anteriorAFotografia && (
-          <p className="text-[10px] leading-relaxed text-zinc-600">
+          <p className="text-xs leading-relaxed text-zinc-500 [text-wrap:pretty]">
             <L
               pt="Período anterior à fotografia: a peça é de época, mas a imagem dela é de hoje. Onde a peça é um objeto — moeda, manuscrito, escultura —, a fotografia é só o meio de olhá-la; onde é um edifício ainda de pé, ela mostra o prédio como está agora, com restauros e entorno que o período não tinha."
               en="Period before photography: the piece is from the time, but its image is from today. Where the piece is an object — a coin, a manuscript, a sculpture — the photograph is only a way of looking at it; where it is a building still standing, it shows the building as it is now, with restorations and surroundings the period did not have."

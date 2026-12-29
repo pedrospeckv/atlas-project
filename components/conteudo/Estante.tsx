@@ -1,3 +1,4 @@
+import { BOTAO } from "@/components/design/botao";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { resumoDaNota, type Nota } from "@/lib/conteudo/nota";
@@ -51,7 +52,7 @@ export function Estante({
         <h2 className="font-serif text-3xl leading-tight tracking-tight text-zinc-50 md:text-4xl">
           {titulo ?? <L pt="Livros" en="Books" es="Libros" />}
         </h2>
-        <p className="font-mono text-xs tracking-widest text-amber-500/80">
+        <p className="font-mono text-xs tracking-widest text-amber-500">
           {notas.length === 1 ? (
             <L pt="1 LIVRO" en="1 BOOK" es="1 LIBRO" />
           ) : (
@@ -116,11 +117,11 @@ export function Estante({
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full border border-zinc-700 bg-zinc-800/60 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                  <span className="rounded-full border border-zinc-700 bg-zinc-800/60 px-2.5 py-0.5 font-mono text-xs uppercase tracking-wider text-zinc-400">
                     {em3(v, (x) => x.pasta)}
                   </span>
                   {l.paginas && (
-                    <span className="rounded-full border border-amber-500/20 bg-amber-500/5 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-amber-500/70">
+                    <span className="rounded-full border border-zinc-700 bg-zinc-800/60 px-2.5 py-0.5 font-mono text-xs tracking-wider text-zinc-400">
                       {l.paginas === 1 ? (
                         <L pt="1 página" en="1 page" es="1 página" />
                       ) : (
@@ -140,7 +141,7 @@ export function Estante({
 
                 <Link
                   href={`/nota/${n.id}`}
-                  className="mt-auto rounded-full border border-zinc-800 px-4 py-2 text-center text-sm text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500 active:scale-[0.98]"
+                  className={`${BOTAO} mt-auto`}
                 >
                   <L pt="Ler a nota →" en="Read the note →" es="Leer la nota →" />
                 </Link>

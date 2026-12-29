@@ -2,6 +2,8 @@ import path from "node:path";
 import Link from "next/link";
 import { ListaDeFontes } from "@/components/design/ListaDeFontes";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
+import { BOTAO } from "@/components/design/botao";
+import { CabecalhoDeSecao } from "@/components/design/CabecalhoDeSecao";
 import { notFound } from "next/navigation";
 import { carregarAcervo } from "@/lib/conteudo/carregar";
 import { indexarAlvos } from "@/lib/conteudo/ligacoes";
@@ -55,22 +57,17 @@ export default async function EpisodioPage({
 
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
-      {/* Episódio de mais de um país: a barra volta ao globo e os países vêm logo abaixo. */}
-      <BarraDoTopo largura="max-w-4xl" />
+      {/* A volta é ao país. Com mais de um, a barra volta ao globo e eles vêm logo abaixo. */}
+      <BarraDoTopo
+        largura="max-w-4xl"
+        voltar={
+          paises.length === 1
+            ? { href: `/pais/${paises[0].iso}`, rotulo: paises[0].nome }
+            : { href: "/", rotulo: "globo" }
+        }
+      />
       <div className="mx-auto max-w-4xl px-6 py-12 md:px-10 md:py-20">
-        <div className="flex flex-wrap gap-2">
-          {paises.map((p) => (
-            <Link
-              key={p.iso}
-              href={`/pais/${p.iso}`}
-              className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500"
-            >
-              ← <NomeDoPais pt={p.nome} />
-            </Link>
-          ))}
-        </div>
-
-        <header className="mt-10 mb-14 md:mb-20">
+        <header className="mb-14 md:mb-20">
           <p className="font-mono text-sm tracking-wider text-amber-500">
             <L pt="EPISÓDIO" en="EPISODE" es="EPISODIO" /> · <Data v={episodio.inicio} />–{episodio.fim ? <Data v={episodio.fim} /> : ""}
           </p>
@@ -82,6 +79,18 @@ export default async function EpisodioPage({
               {em3(ve, (e) => e.subtitulo)}
             </p>
           )}
+          {paises.length > 1 && (
+            <nav className="mt-8 flex flex-wrap items-center gap-2" aria-labelledby="paises-do-episodio">
+              <p id="paises-do-episodio" className="mr-1 text-sm text-zinc-400">
+                <L pt="Países deste episódio:" en="Countries in this episode:" es="Países de este episodio:" />
+              </p>
+              {paises.map((p) => (
+                <Link key={p.iso} href={`/pais/${p.iso}`} className={BOTAO}>
+                  <NomeDoPais pt={p.nome} />
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
 
         <article className="mb-16 md:mb-24">
@@ -91,15 +100,16 @@ export default async function EpisodioPage({
         </article>
 
         <section className="mb-16 md:mb-24">
-          <div className="mb-10 border-b border-zinc-800 pb-4">
-            <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-              <L pt="Como aconteceu" en="How it happened" es="Cómo ocurrió" />
-            </h2>
-            <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-              {episodio.blocos.length} <L pt="MOMENTOS" en="MOMENTS" es="MOMENTOS" /> · {imagensDe(episodio)}{" "}
-              <L pt="IMAGENS" en="IMAGES" es="IMÁGENES" />
-            </p>
-          </div>
+          <CabecalhoDeSecao
+            className="mb-10"
+            titulo={<L pt="Como aconteceu" en="How it happened" es="Cómo ocurrió" />}
+            contador={
+              <>
+                {episodio.blocos.length} <L pt="MOMENTOS" en="MOMENTS" es="MOMENTOS" /> · {imagensDe(episodio)}{" "}
+                <L pt="IMAGENS" en="IMAGES" es="IMÁGENES" />
+              </>
+            }
+          />
 
           <div className="relative">
             <div className="absolute left-0 top-0 bottom-0 w-px bg-zinc-800 md:left-[120px]" />
@@ -147,7 +157,7 @@ export default async function EpisodioPage({
           embaixo de si. Este parágrafo diz a regra uma vez, para quem chegou
           pela página e não pela legenda.
         */}
-        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-zinc-600">
+        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-zinc-500">
           <L
             pt="As imagens vêm do Wikimedia Commons, cada uma com o crédito e a licença declarados na própria legenda. Pintura e gravura de época retratam o que o autor quis mostrar a quem o pagava — são documento do olhar, não fotografia do fato."
             en="The images come from Wikimedia Commons, each with its credit and licence stated in its own caption. Period paintings and engravings show what the author wanted to show whoever paid for them — they are documents of a point of view, not photographs of the fact."

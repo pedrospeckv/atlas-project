@@ -1,3 +1,4 @@
+import { BOTAO } from "@/components/design/botao";
 import path from "node:path";
 import Link from "next/link";
 import { ListaDeFontes } from "@/components/design/ListaDeFontes";
@@ -6,6 +7,7 @@ import { carregarAcervo } from "@/lib/conteudo/carregar";
 import { indexarAlvos } from "@/lib/conteudo/ligacoes";
 import { ParagrafoDeLeitura, Prosa } from "@/components/conteudo/Prosa";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
+import { CabecalhoDeSecao } from "@/components/design/CabecalhoDeSecao";
 import { AbrirEventoDoHash } from "@/components/conteudo/AbrirEventoDoHash";
 import { IndiceDeEventos } from "@/components/conteudo/IndiceDeEventos";
 import type { Evento } from "@/lib/conteudo/evento";
@@ -118,14 +120,14 @@ export default async function PeriodoPage({
       {em3(variantes(traducoes, `e:${e.id}`, e), (ev, lg) => (
         <details className="group/nota rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3 lg:rounded-none lg:border-0 lg:border-l-2 lg:border-amber-500 lg:bg-transparent lg:px-0 lg:py-0.5 lg:pl-3">
           <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <time className="font-mono text-[11px] text-amber-500"><Data v={ev.data} /></time>
+            <time className="font-mono text-xs text-amber-500"><Data v={ev.data} /></time>
             <h3 className="font-serif text-lg leading-snug text-zinc-100 transition-colors [text-wrap:balance] group-hover/nota:text-amber-500 lg:text-base">
               {ev.titulo}
             </h3>
           </summary>
           <div className="mt-2 space-y-3 text-zinc-400">
             {ev.paises.length > 1 && (
-              <p className="font-mono text-[10px] tracking-wide text-zinc-600">
+              <p className="font-mono text-xs tracking-wide text-zinc-500">
                 <L pt="também:" en="also:" es="también:" /> {ev.paises.filter((x) => x !== iso).join(", ")}
               </p>
             )}
@@ -250,14 +252,14 @@ export default async function PeriodoPage({
         <div className="mt-20 grid gap-x-12 lg:grid-cols-[12.5rem_minmax(0,1fr)]">
           {eventos.length > 0 ? (
             <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start lg:flex lg:flex-col">
-              <p className="mb-3 flex items-baseline justify-between font-mono text-[11px] tracking-widest text-zinc-500">
-                <L pt="ACONTECIMENTOS" en="EVENTS" es="ACONTECIMIENTOS" /> <span className="text-zinc-600">{eventos.length}</span>
+              <p className="mb-3 flex items-baseline justify-between font-mono text-xs tracking-widest text-zinc-500">
+                <L pt="ACONTECIMENTOS" en="EVENTS" es="ACONTECIMIENTOS" /> <span className="text-zinc-500">{eventos.length}</span>
               </p>
               <div className="rolagem-fina min-h-0 overflow-y-auto pb-6">
                 <IndiceDeEventos
                   itens={eventos.map((e) => {
                     const v = variantes(traducoes, `e:${e.id}`, e);
-                    return { id: e.id, ano: rotuloDeData(e.data).slice(0, 4), titulo: e.titulo, en: v.en.titulo, es: v.es.titulo };
+                    return { id: e.id, ano: parseInt(e.data, 10), titulo: e.titulo, en: v.en.titulo, es: v.es.titulo };
                   })}
                 />
               </div>
@@ -282,7 +284,7 @@ export default async function PeriodoPage({
                       <ol className="space-y-3 lg:space-y-4">{deste.slice(0, 3).map(nota)}</ol>
                       {deste.length > 3 && (
                         <details className="mt-3 lg:mt-4">
-                          <summary className="inline-block cursor-pointer list-none rounded-full bg-amber-500/10 px-3 py-1 text-xs text-amber-500 [&::-webkit-details-marker]:hidden">
+                          <summary className={`${BOTAO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                             + {deste.length - 3} <L pt="acontecimentos" en="events" es="acontecimientos" />
                           </summary>
                           <ol className="mt-3 space-y-3 lg:space-y-4">{deste.slice(3).map(nota)}</ol>
@@ -305,14 +307,14 @@ export default async function PeriodoPage({
             episódio, porque a obra não tem página própria — ainda.
           */
           <section id="literatura" className="mb-16 scroll-mt-20 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Literatura" en="Literature" es="Literatura" />
-              </h2>
-              <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-                <L pt="ESCRITA NESTE PERÍODO" en="WRITTEN IN THIS PERIOD" es="ESCRITA EN ESTE PERÍODO" />
-              </p>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Literatura" en="Literature" es="Literatura" />}
+              contador={
+                <>
+                  <L pt="ESCRITA NESTE PERÍODO" en="WRITTEN IN THIS PERIOD" es="ESCRITA EN ESTE PERÍODO" />
+                </>
+              }
+            />
             <ul className="grid gap-4 sm:grid-cols-2">
               {obras.map((o) => (
                 <li
@@ -332,7 +334,7 @@ export default async function PeriodoPage({
                             </span>
                           )}
                         </span>
-                        <span className="shrink-0 font-mono text-[10px] tracking-wider text-amber-500/70">
+                        <span className="font-mono text-xs sm:shrink-0 tracking-wider text-amber-500">
                           {rotuloDeAnoHistorico(parseInt(ob.data, 10))} · {ROTULO_GENERO_POR_IDIOMA[lg][ob.genero].toUpperCase()}
                         </span>
                       </div>
@@ -359,14 +361,14 @@ export default async function PeriodoPage({
             se apagar. É a diferença entre a Escócia de 1600 e a de 1800.
           */
           <section className="mb-16 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Nações neste Estado" en="Nations in this State" es="Naciones en este Estado" />
-              </h2>
-              <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-                <L pt="SEM SOBERANIA PRÓPRIA, COM IDENTIDADE RECONHECIDA" en="WITHOUT OWN SOVEREIGNTY, WITH RECOGNIZED IDENTITY" es="SIN SOBERANÍA PROPIA, CON IDENTIDAD RECONOCIDA" />
-              </p>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Nações neste Estado" en="Nations in this State" es="Naciones en este Estado" />}
+              contador={
+                <>
+                  <L pt="SEM SOBERANIA PRÓPRIA, COM IDENTIDADE RECONHECIDA" en="WITHOUT OWN SOVEREIGNTY, WITH RECOGNIZED IDENTITY" es="SIN SOBERANÍA PROPIA, CON IDENTIDAD RECONOCIDA" />
+                </>
+              }
+            />
             <ul className="space-y-3">
               {nacoes.map((n) => (
                 <li key={n.id}>
@@ -378,7 +380,7 @@ export default async function PeriodoPage({
                       <span className="font-serif text-xl text-zinc-50 group-hover:text-amber-500">
                         {em3(variantes(traducoes, `n:${n.id}`, n), (nn) => nn.nome)}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                      <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                         {n.outrosNomes.join(" · ")}
                       </span>
                     </div>
@@ -397,14 +399,14 @@ export default async function PeriodoPage({
             o que ele tem e o período não.
           */
           <section className="mb-16 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Episódios" en="Episodes" es="Episodios" />
-              </h2>
-              <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-                <L pt="DENTRO DESTE PERÍODO" en="WITHIN THIS PERIOD" es="DENTRO DE ESTE PERÍODO" />
-              </p>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Episódios" en="Episodes" es="Episodios" />}
+              contador={
+                <>
+                  <L pt="DENTRO DESTE PERÍODO" en="WITHIN THIS PERIOD" es="DENTRO DE ESTE PERÍODO" />
+                </>
+              }
+            />
             <ul className="space-y-3">
               {episodios.map((e) => (
                 <li key={e.id}>
@@ -416,7 +418,7 @@ export default async function PeriodoPage({
                       <span className="font-serif text-xl text-zinc-50 group-hover:text-amber-500">
                         {em3(variantes(traducoes, `ep:${e.id}`, e), (ep) => ep.titulo)}
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                      <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                         <Data v={e.inicio} />–
                         {e.fim ? <Data v={e.fim} /> : ""} ·{" "}
                         {imagensDe(e)} <L pt="IMAGENS" en="IMAGES" es="IMÁGENES" />
@@ -436,14 +438,14 @@ export default async function PeriodoPage({
 
         {periodo.entidades.length >= 2 && (
           <section className="mb-16 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Estados neste território" en="States in this territory" es="Estados en este territorio" />
-              </h2>
-              <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-                {periodo.entidades.length} <L pt="AO MESMO TEMPO" en="AT THE SAME TIME" es="AL MISMO TIEMPO" />
-              </p>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Estados neste território" en="States in this territory" es="Estados en este territorio" />}
+              contador={
+                <>
+                  {periodo.entidades.length} <L pt="AO MESMO TEMPO" en="AT THE SAME TIME" es="AL MISMO TIEMPO" />
+                </>
+              }
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               {periodo.entidades.map((e, i) => (
                 <div
@@ -455,7 +457,7 @@ export default async function PeriodoPage({
                     return (
                       <>
                         <h3 className="font-serif text-lg text-zinc-50">{x.nome}</h3>
-                        <p className="mt-0.5 font-mono text-[11px] tracking-wide text-zinc-500">
+                        <p className="mt-0.5 font-mono text-xs tracking-wide text-zinc-500">
                           {x.regime}
                         </p>
                         <div className="text-zinc-400">
@@ -467,7 +469,7 @@ export default async function PeriodoPage({
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-zinc-600">
+            <p className="mt-4 text-xs leading-relaxed text-zinc-500">
               <L
                 pt="O mapa desenha este território como uma forma só. A fronteira entre estes Estados exigiria geometria histórica, que o atlas ainda não tem — por isso o país aparece hachurado no globo neste período."
                 en="The map draws this territory as a single shape. The border between these States would require historical geometry, which the atlas does not yet have, so the country appears hatched on the globe in this period."
@@ -479,11 +481,9 @@ export default async function PeriodoPage({
 
         {figuras.length > 0 && (
           <section className="mb-16 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Figuras com cargo no período" en="Office holders in this period" es="Figuras con cargo en este período" />
-              </h2>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Figuras com cargo no período" en="Office holders in this period" es="Figuras con cargo en este período" />}
+            />
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {figuras.map((f) => (
                 <li key={f.id}>
@@ -513,11 +513,9 @@ export default async function PeriodoPage({
             dizer que todas foram seria pior. Quem decide é o dado.
           */
           <section className="mb-16 md:mb-20">
-            <div className="mb-6 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="Anotações" en="Notes" es="Anotaciones" />
-              </h2>
-            </div>
+            <CabecalhoDeSecao
+              titulo={<L pt="Anotações" en="Notes" es="Anotaciones" />}
+            />
             <ul className="space-y-2">
               {notas.map((n) => (
                 <li key={n.id}>
@@ -528,7 +526,7 @@ export default async function PeriodoPage({
                     <span className="font-serif text-lg text-zinc-50 group-hover:text-amber-500">
                       {em3(variantes(traducoes, `no:${n.id}`, n), (nn) => nn.titulo)}
                     </span>
-                    <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                    <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                       {n.fontes.length > 0 ? (
                         <>
                           <L pt="REVISADA" en="REVIEWED" es="REVISADA" /> · {n.fontes.length} <L pt="FONTE(S)" en="SOURCE(S)" es="FUENTE(S)" />
@@ -541,7 +539,7 @@ export default async function PeriodoPage({
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs leading-relaxed text-zinc-600">
+            <p className="mt-4 text-xs leading-relaxed text-zinc-500">
               <L
                 pt="Caderno de leitura. As marcadas como revisadas foram conferidas e têm fonte; as outras seguem como vieram do cofre, sem revisão."
                 en="Reading notebook. Entries marked as reviewed have been checked and have a source; the others remain as they came from the vault, unreviewed."
@@ -571,7 +569,7 @@ export default async function PeriodoPage({
               href={`/pais/${pais.iso}/${anterior.id}`}
               className="group rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 text-left transition-colors hover:border-amber-500/50"
             >
-              <span className="block font-mono text-[10px] tracking-widest text-zinc-600">
+              <span className="block font-mono text-xs tracking-widest text-zinc-500">
                 <L pt="← ANTERIOR" en="← PREVIOUS" es="← ANTERIOR" />
               </span>
               <span className="mt-1 block font-serif text-2xl text-zinc-100 group-hover:text-amber-500">
@@ -585,7 +583,7 @@ export default async function PeriodoPage({
               href={`/pais/${pais.iso}/${proximo.id}`}
               className="group rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 text-right transition-colors hover:border-amber-500/50 sm:col-start-2"
             >
-              <span className="block font-mono text-[10px] tracking-widest text-zinc-600">
+              <span className="block font-mono text-xs tracking-widest text-zinc-500">
                 <L pt="SEGUINTE →" en="NEXT →" es="SIGUIENTE →" />
               </span>
               <span className="mt-1 block font-serif text-2xl text-zinc-100 group-hover:text-amber-500">

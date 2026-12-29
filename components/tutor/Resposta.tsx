@@ -4,7 +4,9 @@ import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { marcarCitacoes, fontesCitadas } from "@/lib/tutor/citacoes";
 import type { FonteDoTutor } from "@/lib/tutor/contexto";
+import type { Idioma } from "@/lib/i18n/idioma";
 import { useTextos } from "@/lib/i18n/textos";
+import { BOTAO } from "@/components/design/botao";
 import { TEXTOS_TUTOR } from "./textos";
 
 export interface TurnoDoTutor {
@@ -17,6 +19,8 @@ export interface TurnoDoTutor {
   estado: "transmitindo" | "ok" | "erro" | "recusa" | "interrompido";
   erro?: string;
   bruto?: unknown;
+  /** O idioma em que foi pedida: `bruto` só vale para a conversa que o gerou. */
+  idioma?: Idioma;
   modelo?: string;
 }
 
@@ -38,7 +42,7 @@ export function Resposta({
 }) {
   const t = useTextos(TEXTOS_TUTOR);
   const [abrirRaciocinio, setAbrirRaciocinio] = useState(false);
-  const [copiado, setCopiado] = useState(false);
+  const [copia, setCopia] = useState<"copiar" | "copiado" | "naoCopiou">("copiar");
   const pensando = turno.estado === "transmitindo" && !turno.texto;
   const citadas = fontesCitadas(turno.texto, fontes.length);
   const porN = new Map(fontes.map((f) => [f.n, f]));
@@ -46,15 +50,15 @@ export function Resposta({
   async function copiar() {
     try {
       await navigator.clipboard.writeText(turno.texto);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 1500);
+      setCopia("copiado");
     } catch {
-      /* sem permissão de área de transferência: o botão só não confirma */
+      setCopia("naoCopiou");
     }
+    setTimeout(() => setCopia("copiar"), 2500);
   }
 
   return (
-    <article className="group/resp" aria-busy={turno.estado === "transmitindo"}>
+    <article aria-busy={turno.estado === "transmitindo"}>
       {(turno.raciocinio || pensando) && (
         <div className="mb-2">
           <button
@@ -62,7 +66,7 @@ export function Resposta({
             onClick={() => setAbrirRaciocinio((x) => !x)}
             aria-expanded={abrirRaciocinio}
             disabled={!turno.raciocinio}
-            className="font-mono text-[11px] tracking-wide text-zinc-500 hover:text-zinc-300 disabled:hover:text-zinc-500"
+            className="controle font-mono text-xs tracking-wide text-zinc-400 hover:text-zinc-100 disabled:hover:text-zinc-400"
           >
             {pensando ? (
               <span className="tutor-brilho">{t("pensando")}</span>
@@ -96,7 +100,7 @@ export function Resposta({
                         target={f?.url ? "_blank" : undefined}
                         rel="noreferrer"
                         title={f?.rotulo}
-                        className="px-0.5 font-mono text-[11px] text-amber-500 no-underline hover:text-amber-300"
+                        className="px-0.5 font-mono text-xs text-amber-500 no-underline hover:text-amber-300"
                       >
                         {children}
                       </a>
@@ -107,7 +111,7 @@ export function Resposta({
                   return (
                     <sup
                       title={t("numeroSemFonte")}
-                      className="px-0.5 font-mono text-[11px] text-rose-400 line-through"
+                      className="px-0.5 font-mono text-xs text-rose-400 line-through"
                     >
                       {children}
                     </sup>
@@ -156,18 +160,18 @@ export function Resposta({
       )}
 
       {turno.estado !== "transmitindo" && (
-        <div className="mt-2 flex gap-3 font-mono text-[11px] text-zinc-600 opacity-100 transition-opacity sm:opacity-0 sm:group-hover/resp:opacity-100 sm:focus-within:opacity-100">
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
           {turno.texto && (
-            <button type="button" onClick={copiar} className="hover:text-zinc-300">
-              {copiado ? t("copiado") : t("copiar")}
+            <button type="button" onClick={copiar} className={BOTAO}>
+              <span aria-live="polite">{t(copia)}</span>
             </button>
           )}
           {onRefazer && (
-            <button type="button" onClick={onRefazer} className="hover:text-zinc-300">
+            <button type="button" onClick={onRefazer} className={BOTAO}>
               {t("refazer")}
             </button>
           )}
-          {turno.modelo && <span className="ml-auto">{turno.modelo}</span>}
+          {turno.modelo && <span className="ml-auto font-mono">{turno.modelo}</span>}
         </div>
       )}
     </article>

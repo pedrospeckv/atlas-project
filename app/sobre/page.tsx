@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
+import { CabecalhoDeSecao } from "@/components/design/CabecalhoDeSecao";
 import { L } from "@/components/i18n/L";
 
 /**
@@ -155,9 +156,9 @@ export default function SobrePage() {
         </section>
 
         <section className="space-y-4">
-          <h2 className="border-b border-zinc-800 pb-3 font-serif text-3xl tracking-tight text-zinc-50">
-            <L pt="O que ele NÃO faz, e assume" en="What it does NOT do, and acknowledges" es="Lo que NO hace y reconoce" />
-          </h2>
+          <CabecalhoDeSecao
+            titulo={<L pt="O que ele NÃO faz, e assume" en="What it does NOT do, and acknowledges" es="Lo que NO hace y reconoce" />}
+          />
           <p className="leading-relaxed text-zinc-400 [text-wrap:pretty]">
             <L
               pt="Esconder limitação num atlas é pior que tê-la. As três limitações estão declaradas também na própria tela:"
@@ -184,9 +185,9 @@ export default function SobrePage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="border-b border-zinc-800 pb-3 font-serif text-3xl tracking-tight text-zinc-50">
-            <L pt="De onde vem" en="Where it comes from" es="De dónde viene" />
-          </h2>
+          <CabecalhoDeSecao
+            titulo={<L pt="De onde vem" en="Where it comes from" es="De dónde viene" />}
+          />
           <p className="leading-relaxed text-zinc-400 [text-wrap:pretty]">
             <L pt="As fronteiras históricas vêm do" en="The historical borders come from" es="Las fronteras históricas provienen de" />{" "}
             <a
@@ -224,9 +225,9 @@ export default function SobrePage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="border-b border-zinc-800 pb-3 font-serif text-3xl tracking-tight text-zinc-50">
-            <L pt="Contribuir" en="Contribute" es="Contribuir" />
-          </h2>
+          <CabecalhoDeSecao
+            titulo={<L pt="Contribuir" en="Contribute" es="Contribuir" />}
+          />
           <p className="text-lg leading-relaxed text-zinc-300 [text-wrap:pretty]">
             <L
               pt="Todos os países e territórios representados no mapa têm dossiê. Você pode corrigir uma data, ampliar um período, sugerir uma obra ou revisar uma tradução. Cite as fontes e indique o que ficou em aberto."

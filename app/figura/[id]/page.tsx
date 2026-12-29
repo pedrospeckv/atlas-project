@@ -223,7 +223,7 @@ export default async function FiguraPage({
                     <span className="font-serif text-lg text-zinc-50 group-hover:text-amber-500">
                       {em3(variantes(traducoes, `no:${n.id}`, n), (nn) => nn.titulo)}
                     </span>
-                    <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                    <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                       {n.fontes.length > 0 ? (
                         <>
                           <L pt="REVISADA" en="REVIEWED" es="REVISADA" /> · {n.fontes.length}{" "}
@@ -237,7 +237,7 @@ export default async function FiguraPage({
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs leading-relaxed text-zinc-600">
+            <p className="mt-4 text-xs leading-relaxed text-zinc-500">
               <L
                 pt="Caderno de leitura. As marcadas como revisadas foram conferidas e têm fonte; as outras seguem como vieram do cofre, sem revisão."
                 en="Reading notebook. Those marked as reviewed were checked and have a source; the others stay as they came from the vault, unreviewed."

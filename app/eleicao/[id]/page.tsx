@@ -127,7 +127,7 @@ export default async function EleicaoPage({
               .filter((x) => x.valor)
               .map((x) => (
                 <div key={x.chave}>
-                  <dt className="font-mono text-[10px] tracking-widest text-zinc-600">
+                  <dt className="font-mono text-xs tracking-widest text-zinc-500">
                     {x.rotulo}
                   </dt>
                   <dd className="mt-1 font-serif text-2xl text-zinc-100">{x.valor}</dd>
@@ -207,13 +207,13 @@ export default async function EleicaoPage({
                       alt={{ pt: v.pt.chapas[i].foto!.alt, en: v.en.chapas[i].foto!.alt, es: v.es.chapas[i].foto!.alt }}
                       className="aspect-[161/225] w-full rounded-2xl border border-zinc-800 bg-zinc-950 object-cover object-top"
                     />
-                    <figcaption className="font-mono text-[9px] leading-tight tracking-wide text-zinc-600">
+                    <figcaption className="font-mono text-xs leading-tight tracking-wide text-zinc-500">
                       {c.foto.origem ? (
                         <a
                           href={c.foto.origem}
                           target="_blank"
                           rel="noreferrer"
-                          className="hover:text-amber-500/70"
+                          className="hover:text-amber-500"
                         >
                           {c.foto.credito}
                         </a>
@@ -232,7 +232,7 @@ export default async function EleicaoPage({
                     {c.figura ? (
                       <Link
                         href={`/figura/${c.figura}`}
-                        className="hover:text-amber-500/90"
+                        className="hover:text-amber-500"
                       >
                         {c.candidato}
                       </Link>
@@ -240,7 +240,7 @@ export default async function EleicaoPage({
                       c.candidato
                     )}
                   </h3>
-                  <span className="shrink-0 font-mono text-xs tracking-wider text-amber-500/80">
+                  <span className="font-mono text-xs sm:shrink-0 tracking-wider text-amber-500">
                     {c.partido}
                   </span>
                 </div>
@@ -252,7 +252,7 @@ export default async function EleicaoPage({
                   </p>
                 )}
 
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                <p className="mt-3 font-mono text-xs uppercase tracking-widest text-zinc-500">
                   <L
                     pt={ROTULO_DA_SITUACAO[c.situacao]}
                     en={SITUACAO_EN[c.situacao]}
@@ -281,7 +281,7 @@ export default async function EleicaoPage({
                     calada, viraria uma foto visivelmente mais velha que as
                     outras doze sem explicação nenhuma.
                   */
-                  <p className="mt-3 font-mono text-[10px] leading-relaxed tracking-wide text-zinc-600">
+                  <p className="mt-3 font-mono text-xs leading-relaxed tracking-wide text-zinc-500">
                     {em3(v, (x) => x.chapas[i].foto?.legenda)}
                   </p>
                 )}
@@ -308,7 +308,7 @@ export default async function EleicaoPage({
             classe num assunto que muda por decisão judicial de um dia para o
             outro.
           */}
-          <p className="mt-10 font-mono text-[10px] tracking-widest text-zinc-600">
+          <p className="mt-10 font-mono text-xs tracking-widest text-zinc-500">
             <L pt="LISTA CONFERIDA EM" en="LIST CHECKED ON" es="LISTA VERIFICADA EL" />{" "}
             <Data v={eleicao.conferidoEm} />
           </p>

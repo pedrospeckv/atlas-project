@@ -36,7 +36,7 @@ export function ListaDeFontes({ fontes, titulo }: { fontes: Fonte[]; titulo?: Re
                 <span className="text-zinc-300">{f.titulo}</span>
               )}
             </p>
-            <p className="mt-1 font-mono text-[10px] tracking-wide text-zinc-500">
+            <p className="mt-1 font-mono text-xs tracking-wide text-zinc-500">
               {[f.autor, f.publicacao, f.data && <Data key="d" v={f.data} />]
                 .filter(Boolean)
                 .flatMap((x, i) => (i === 0 ? [x] : [" · ", x]))}

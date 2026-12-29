@@ -20,6 +20,8 @@ const MESES_POR_IDIOMA: Record<IdiomaDaData, string[]> = {
   es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
 };
 
+const LOCALE: Record<IdiomaDaData, string> = { pt: "pt-BR", en: "en", es: "es" };
+
 /** "a.C." em português, "BC" em inglês, "a. C." em espanhol (norma da RAE). */
 const ANTES_DE_CRISTO: Record<IdiomaDaData, string> = { pt: "a.C.", en: "BC", es: "a. C." };
 
@@ -43,14 +45,23 @@ function linhaParaAnoEscrito(anoLinha: number): number {
 }
 
 /**
+ * Posição na linha em ano escrito, com a fração. É o que as fatias de fronteira
+ * comparam: 221 a.C. está na posição -220, e a fatia dele se chama -221.
+ */
+export function anoEscritoDaPosicao(anoFrac: number): number {
+  return anoFrac < 1 ? anoFrac - 1 : anoFrac;
+}
+
+/**
  * Converte ano fracionário em DataHistorica.
  *
  * Aproximação de 365 dias, sem bissexto: isto é um controle de navegação, não
- * um calendário. Precisão de dia não muda nada na leitura da barra.
+ * um calendário. A folga de 1e-6 é do ponto flutuante: sem ela, uma data digitada
+ * podia voltar para a tela um dia antes.
  */
 export function dataDeAnoFracionario(anoFrac: number): string {
   const anoLinha = Math.floor(anoFrac);
-  const diaDoAno = Math.min(364, Math.max(0, Math.floor((anoFrac - anoLinha) * 365)));
+  const diaDoAno = Math.min(364, Math.max(0, Math.floor((anoFrac - anoLinha) * 365 + 1e-6)));
 
   let mes = 0;
   let restante = diaDoAno;
@@ -97,9 +108,15 @@ export function periodoVigente(pais: Pais, anoFrac: number): Periodo | null {
   return achado;
 }
 
-/** Do período mais antigo do acervo até hoje. */
+/**
+ * Do período mais antigo do acervo até o último dia do ano corrente.
+ *
+ * O último dia, e não o ano seguinte: com o ano seguinte a barra abria em 2027
+ * durante 2026. E não o dia de hoje, porque o servidor e o navegador precisam
+ * chegar ao mesmo número.
+ */
 export function intervaloDoAcervo(paises: Pais[]): [number, number] {
-  const hoje = new Date().getFullYear() + 1;
+  const hoje = new Date().getFullYear() + 364 / 365;
   const inicios = paises.flatMap((p) =>
     p.periodos.map((x) => anoFracionarioDe(x.inicio))
   );
@@ -158,6 +175,21 @@ export function interpretarData(texto: string): string | null {
   return r.success ? r.data : null;
 }
 
+/**
+ * O que foi digitado, como posição na linha do tempo, ou null.
+ *
+ * Além do que `interpretarData` lê, aceita a pré-história, onde só o mapa chega:
+ * `123000 a.C.`, `123.000 a.C.`, `123,000 BC`. Fica fora de `DataHistorica` de
+ * propósito: nenhum conteúdo do acervo tem data de cinco dígitos.
+ */
+export function posicaoDaData(texto: string): number | null {
+  const data = interpretarData(texto);
+  if (data !== null) return anoFracionarioDe(data);
+  const m =
+    /^(\d{1,3}(?:[.,\s]\d{3})+|\d{5,6})\s*(?:a\.?\s*c\.?|b\.?\s*c\.?(?:\s*e\.?)?)$/i.exec(texto.trim());
+  return m ? anoEscritoParaLinha(-Number(m[1].replace(/\D/g, ""))) : null;
+}
+
 export function rotuloDeData(data: string, idioma: IdiomaDaData = "pt"): string {
   const [ano] = partesDe(data);
   if (ano >= 0) return data;
@@ -180,7 +212,10 @@ export function rotuloDeData(data: string, idioma: IdiomaDaData = "pt"): string 
  * curta.
  */
 export function rotuloDeAnoHistorico(anoEscrito: number, idioma: IdiomaDaData = "pt"): string {
-  return anoEscrito < 0 ? `${Math.abs(anoEscrito)} ${ANTES_DE_CRISTO[idioma]}` : String(anoEscrito);
+  if (anoEscrito >= 0) return String(anoEscrito);
+  const ano = Math.abs(anoEscrito);
+  /* De cinco dígitos em diante, com separador: "123000" não se lê de relance. */
+  return `${ano < 10000 ? ano : ano.toLocaleString(LOCALE[idioma])} ${ANTES_DE_CRISTO[idioma]}`;
 }
 
 export function rotuloDeAno(anoFrac: number, amplitude: number, idioma: IdiomaDaData = "pt"): string {

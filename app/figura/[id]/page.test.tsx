@@ -69,7 +69,9 @@ describe("dossiê de figura", () => {
   it("volta para o país da figura, não para a raiz", async () => {
     const f = acervo.figuras[0];
     const { container } = await dossie(f.id);
-    expect(container.querySelector("a")?.getAttribute("href")).toBe(
+    /* A seta, e não a marca ao lado dela, que leva sempre ao globo. */
+    const volta = [...container.querySelectorAll("header a")].find((l) => l.textContent?.includes("←"));
+    expect(volta?.getAttribute("href")).toBe(
       `/pais/${f.paisIso}`
     );
   });

@@ -36,12 +36,12 @@ export function CabecalhoDeSecao({
           {titulo}
         </h2>
         {contador && (
-          <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
+          <p className="mt-1 font-mono text-xs tracking-widest text-amber-500">
             {contador}
           </p>
         )}
       </div>
-      {acao && <div className="shrink-0">{acao}</div>}
+      {acao && <div className="w-full sm:w-auto sm:shrink-0">{acao}</div>}
     </div>
   );
 }

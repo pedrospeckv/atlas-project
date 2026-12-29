@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import { geoPath } from "d3-geo";
+import { geoCentroid, geoContains, geoPath } from "d3-geo";
 import { GlobeCanvas } from "./GlobeCanvas";
 import {
   GeoOverlay,
@@ -16,7 +16,12 @@ import { RotulosCanvas } from "./RotulosCanvas";
 import { rampa } from "./desenhoDosRotulos";
 import { TimeScrubber } from "./TimeScrubber";
 import { CartaoDoPais } from "./CartaoDoPais";
+import { BuscaDePais } from "./BuscaDePais";
+import { guardarVista, lerVista } from "./vistaGuardada";
+import { BOTAO, BOTAO_PRINCIPAL } from "@/components/design/botao";
+import { movimentoReduzido, rolagem } from "@/lib/ui/movimento";
 import { useTema } from "./useTema";
+import type { ComandosDoGlobo } from "./Globo3D";
 import { useTextos } from "@/lib/i18n/textos";
 import { useNomes } from "@/lib/i18n/nomes";
 import { bcp47 } from "@/lib/i18n/idioma";
@@ -39,6 +44,7 @@ import {
 } from "@/lib/geo/disputas";
 import type { Alpha3 } from "@/lib/geo/iso";
 import {
+  FATIAS,
   atribuicaoDaFatia,
   carregarFatia,
   defasagemDaFatia,
@@ -52,16 +58,18 @@ import {
 } from "@/lib/geo/fatias";
 import { BALDES } from "@/lib/geo/cores";
 import { ESTILO, corNoTema, temaDoEstilo } from "@/lib/geo/estilos";
-import { criarProjecao } from "@/lib/geo/projecao";
+import { criarProjecao, escalaPara } from "@/lib/geo/projecao";
 import { fatorDaRoda } from "@/lib/geo/gesto";
 import { criarSeletor } from "@/lib/geo/seletor";
 import { rotaAte, type RotaFeature } from "@/lib/geo/rota";
 import {
+  anoEscritoDaPosicao,
   anoFracionarioDe,
   dataDeAnoFracionario,
   intervaloDaViagem,
   intervaloDoAcervo,
   periodoVigente,
+  rotuloDeAno,
   rotuloDeAnoHistorico,
   rotuloDeData,
 } from "@/lib/conteudo/tempo";
@@ -102,15 +110,20 @@ const LARGURA_MAPA_MAX = 1600;
 const PROPORCAO_MAPA = 0.53;
 
 /**
- * Espaço que o resto da página ocupa abaixo do mapa, em pixels.
+ * Espaço que a primeira tela ocupa em volta do mapa, em pixels: a barra do topo,
+ * a linha de controles acima dele e o painel de tempo abaixo.
  *
- * Em tela cheia sobra mais para o mapa, porque ali fica só o essencial: a barra
- * de tempo, os controles e o aviso de qual fatia está no ar. A legenda das cores,
- * a lista de eventos, o país selecionado e a nota dos países acesos saem — em tela
- * cheia se quer o mapa, não o aparato em volta dele.
+ * Em tela cheia sobra mais para o mapa: a barra do topo, a lista de eventos e as
+ * notas saem — ali se quer o mapa, não o aparato em volta dele.
  */
 const RESERVA_VERTICAL = 300;
-const RESERVA_EM_TELA_CHEIA = 200;
+
+/**
+ * Até onde o mapa encolhe para a barra de tempo caber numa janela baixa: um
+ * notebook de 768 px deixa cerca de 650 para a página.
+ */
+const LARGURA_MAPA_MIN = 680;
+const RESERVA_EM_TELA_CHEIA = 270;
 
 /**
  * O tamanho do mapa, limitado pelos dois eixos.
@@ -126,12 +139,12 @@ export function tamanhoDoMapa(
 ): { largura: number; altura: number } {
   const cabeNaAltura = (alturaJanela - reserva) / PROPORCAO_MAPA;
   /*
-   * O piso de 900 px vale só quando a página tem 900 px. No celular o mapa
+   * O piso vale só quando a página tem essa largura. No celular o mapa
    * encolhe até a largura da tela: maior que ela, a página inteira rolava de lado.
    */
   const largura = Math.round(
     Math.max(
-      Math.min(LARGURA_GLOBO, disponivel),
+      Math.min(LARGURA_MAPA_MIN, disponivel),
       Math.min(disponivel, LARGURA_MAPA_MAX, cabeNaAltura)
     )
   );
@@ -160,7 +173,21 @@ const SEM_DESLOCAMENTO: [number, number] = [0, 0];
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 24;
 
-/** Abaixo desta largura, a caixa do mapa deixa de ser 2:1 e o mapa abre ampliado. */
+/** De quão perto a busca mostra um país no mapa. */
+const ZOOM_DA_BUSCA = 3;
+
+/** Para onde cada seta leva a vista: leste e norte são positivos. */
+const SETAS: Record<string, [number, number] | undefined> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
+
+/** Quanto o ponteiro anda, em pixels, antes de o gesto deixar de ser clique. */
+const FOLGA_DO_CLIQUE = 4;
+
+/** Em página mais estreita que isto, a caixa do mapa deixa de ser 2:1 e o mapa abre ampliado. */
 const LARGURA_CELULAR = 768;
 
 /**
@@ -245,6 +272,22 @@ const ROTACAO_MAPA: [number, number] = [0, 0];
  */
 export const VIAGENS_NO_MAPA = false;
 
+/* Botões colados num grupo só: a borda é do grupo, e o foco fica para dentro dela. */
+const GRUPO = "flex overflow-hidden rounded-lg border border-zinc-700 divide-x divide-zinc-700";
+const SEGMENTO =
+  "controle gap-2 px-2.5 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 " +
+  "aria-pressed:bg-zinc-700 aria-pressed:text-zinc-50 disabled:opacity-40 focus-visible:-outline-offset-2 sm:px-3";
+const ICONE = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.5,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  "aria-hidden": true,
+  className: "size-4 shrink-0",
+};
+
 interface Props {
   mundo: PaisFeature[];
   paises: Pais[];
@@ -309,8 +352,14 @@ export function Atlas({
   useEffect(() => {
     const el = raiz.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const medir = () =>
-      setEspaco({ largura: el.clientWidth, alturaJanela: window.innerHeight });
+    const medir = () => {
+      /* Em tela cheia a raiz ganha respiro, que não é espaço para o mapa. */
+      const { paddingLeft, paddingRight } = getComputedStyle(el);
+      setEspaco({
+        largura: el.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight),
+        alturaJanela: window.innerHeight,
+      });
+    };
     const observador = new ResizeObserver(medir);
     observador.observe(el);
     window.addEventListener("resize", medir);
@@ -328,7 +377,10 @@ export function Atlas({
    * `ResizeObserver` observa, então o mapa cresce sozinho, sem nenhuma conta
    * nova: `tamanhoDoMapa` recebe a largura e a altura novas e responde.
    */
-  const [telaCheia, setTelaCheia] = useState(false);
+  const [telaCheiaNativa, setTelaCheiaNativa] = useState(false);
+  /* Onde o navegador não oferece ou recusa (o iPhone), o mapa cobre a janela por CSS. */
+  const [telaCheiaPorCss, setTelaCheiaPorCss] = useState(false);
+  const telaCheia = telaCheiaNativa || telaCheiaPorCss;
 
   /* A escolha mora no ícone da barra do topo; aqui o mapa só lê o tema. */
   const [tema] = useTema();
@@ -343,24 +395,39 @@ export function Atlas({
    * quadrada, até 62% da altura da janela, e é a MESMA caixa nos dois modos:
    * trocar globo por mapa não faz a página pular.
    */
+  /* Pela página, e não pelo mapa: em janela baixa de computador ele também fica estreito. */
+  const celular = espaco.largura < LARGURA_CELULAR;
   const { largura: LARGURA, altura: ALTURA } = useMemo(() => {
-    if (modo !== "mapa" && !webgl) return { largura: LARGURA_GLOBO, altura: ALTURA_GLOBO };
+    if (modo !== "mapa" && !webgl) {
+      const largura = Math.min(LARGURA_GLOBO, espaco.largura);
+      return { largura, altura: Math.round((largura * ALTURA_GLOBO) / LARGURA_GLOBO) };
+    }
     const t = tamanhoDoMapa(
       espaco.largura,
       espaco.alturaJanela,
       telaCheia ? RESERVA_EM_TELA_CHEIA : RESERVA_VERTICAL
     );
-    if (t.largura >= LARGURA_CELULAR) return t;
+    if (!celular) return t;
     return {
       largura: t.largura,
       altura: Math.round(Math.max(t.altura, Math.min(t.largura, espaco.alturaJanela * 0.62))),
     };
-  }, [modo, espaco, telaCheia, webgl]);
+  }, [modo, espaco, celular, telaCheia, webgl]);
+  /* Em janela baixa o mapa encolhe, e os controles não: na largura dele quebrariam em duas linhas. */
+  const LARGURA_PAINEL = Math.max(LARGURA, Math.min(LARGURA_GLOBO, espaco.largura));
 
   /*
-   * Zoom e deslocamento valem só no mapa. No globo, aproximar não revela nada
-   * que girar não revele, e arrastar já tem outro significado — girar.
+   * Zoom e deslocamento do mapa. O globo 3D tem a própria câmera: daqui saem só
+   * os comandos dos botões e do teclado, e volta quanto ela se aproximou.
    */
+  const globo = useRef<ComandosDoGlobo | null>(null);
+  const [zoomDoGlobo, setZoomDoGlobo] = useState(1);
+  const [globoNoLimite, setGloboNoLimite] = useState(false);
+  const aoAmpliarGlobo = useCallback((vezes: number, noLimite: boolean) => {
+    /* Uma casa só, a que aparece: a roda não pode render a árvore a cada passo. */
+    setZoomDoGlobo(Math.round(vezes * 10) / 10);
+    setGloboNoLimite(noLimite);
+  }, []);
   const [zoom, setZoom] = useState(1);
   const [deslocamento, setDeslocamento] = useState<[number, number]>([0, 0]);
   const zoomEfetivo = modo === "mapa" ? zoom : 1;
@@ -389,11 +456,18 @@ export function Atlas({
   const [selecionado, setSelecionado] = useState<Alpha3 | null>(null);
   /** O país de hoje clicado no globo 3D: destaca o contorno e nomeia o território sem dossiê. */
   const [clicado, setClicado] = useState<PaisFeature | null>(null);
+  /** País achado pela busca: o mapa vai até ele. */
+  const [destino, setDestino] = useState<{ feicao: PaisFeature; ponto: [number, number] } | null>(null);
   /** Quem a base diz que estava no ponto clicado, naquela data. */
   const [entidadeClicada, setEntidadeClicada] = useState<string | null>(null);
   /** Evento cujas conexões estão no mapa. Clicar de novo apaga. */
   const [eventoFoco, setEventoFoco] = useState<string | null>(null);
-  const focarEvento = useCallback((id: string) => setEventoFoco((f) => (f === id ? null : id)), []);
+  /** O gesto que abriu o painel do evento, para ele receber o foco uma vez só. */
+  const acabouDeFocar = useRef(false);
+  const focarEvento = useCallback((id: string) => {
+    acabouDeFocar.current = true;
+    setEventoFoco((f) => (f === id ? null : id));
+  }, []);
   const [viagemFoco, setViagemFoco] = useState<string | null>(null);
 
   const router = useRouter();
@@ -434,25 +508,50 @@ export function Atlas({
     },
     [isoDoNumero, abrirDossie]
   );
-  const fecharCartao = useCallback(() => {
-    setSelecionado(null);
-    setClicado(null);
-    setEntidadeClicada(null);
-  }, []);
 
   const dominioAcervo = useMemo(() => intervaloDoAcervo(paises), [paises]);
 
   /**
-   * Domínio em dois níveis. Numa barra de 843 até hoje, os 46 dias do Cabral
+   * O trecho que só o mapa cobre: da fatia mais antiga ao começo do acervo.
+   *
+   * São 119 mil anos com cinco mapas. Na mesma barra, os seis mil do acervo
+   * caberiam em 5% da largura; então é outra barra, e a passagem entre as duas é
+   * um botão na ponta ou a própria data digitada.
+   */
+  const dominioAntigo = useMemo<[number, number]>(
+    () => [FATIAS[0].ano + 1, dominioAcervo[0]],
+    [dominioAcervo]
+  );
+  const mapasAntigos = useMemo(
+    () => FATIAS.map((f) => f.ano + 1).filter((pos) => pos <= dominioAcervo[0]),
+    [dominioAcervo]
+  );
+  const [antiga, setAntiga] = useState(false);
+
+  /**
+   * Domínio em níveis. Numa barra de 843 até hoje, os 46 dias do Cabral
    * ocupam menos de um pixel — selecionar a viagem estreita a barra para o
    * intervalo dela e torna a rota navegável.
    */
   const dominio = useMemo<[number, number]>(() => {
     const v = viagens.find((x) => x.id === viagemFoco);
-    return v ? intervaloDaViagem(v) : dominioAcervo;
-  }, [viagemFoco, viagens, dominioAcervo]);
+    return v ? intervaloDaViagem(v) : antiga ? dominioAntigo : dominioAcervo;
+  }, [viagemFoco, viagens, antiga, dominioAntigo, dominioAcervo]);
+  const limites = useMemo<[number, number]>(
+    () => (viagemFoco ? dominio : [dominioAntigo[0], dominioAcervo[1]]),
+    [viagemFoco, dominio, dominioAntigo, dominioAcervo]
+  );
 
   const [tempo, setTempo] = useState(dominioAcervo[1]);
+
+  /* Na data que divide os dois trechos a barra fica onde está, para não trocar sob o arrasto. */
+  const mudarTempo = useCallback(
+    (v: number) => {
+      setTempo(v);
+      if (v !== dominioAcervo[0]) setAntiga(v < dominioAcervo[0]);
+    },
+    [dominioAcervo]
+  );
 
   /**
    * Focar uma viagem estreita o domínio, e o tempo é recolocado dentro dele AQUI,
@@ -585,7 +684,8 @@ export function Atlas({
    * requisição. `fatiaPara` já é a fatia ANTERIOR ou igual à data, então o
    * mapa nunca adianta um arranjo territorial.
    */
-  const fatiaAtual = useMemo(() => fatiaPara(tempo), [tempo]);
+  const anoDoMapa = anoEscritoDaPosicao(tempo);
+  const fatiaAtual = useMemo(() => fatiaPara(anoDoMapa), [anoDoMapa]);
   const [fatia, setFatia] = useState<Fatia | undefined>(undefined);
 
   useEffect(() => {
@@ -613,9 +713,9 @@ export function Atlas({
    */
   const credito = atribuicaoDaFatia(fatiaAtual);
 
-  const defasagem = defasagemDaFatia(tempo);
+  const defasagem = defasagemDaFatia(anoDoMapa);
   const faixa = faixaDeDefasagem(defasagem);
-  const seguinte = useMemo(() => proximaFatia(tempo), [tempo]);
+  const seguinte = useMemo(() => proximaFatia(anoDoMapa), [anoDoMapa]);
 
   /**
    * Ilhas que já eram conhecidas nesta data, com a soberania resolvida.
@@ -756,11 +856,23 @@ export function Atlas({
     return { arcos, ...conexoesDoEvento(acervo, focoVisivel) };
   }, [focoVisivel, eventos, paises, conexoes]);
   const fontesPorId = useMemo(() => new Map(fontes.map((f) => [f.id, f])), [fontes]);
-  /** Quem clicou na lista, lá embaixo, precisa ver o painel abrir aqui em cima. */
+  /**
+   * Quem clicou na lista, lá embaixo, precisa ver o painel abrir aqui em cima.
+   * Só no gesto: o painel também volta quando a barra volta à data do evento, e
+   * ali puxar o foco tiraria a barra da mão de quem a arrasta.
+   */
   const painelConexoes = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (focoVisivel) painelConexoes.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (!focoVisivel || !acabouDeFocar.current) return;
+    acabouDeFocar.current = false;
+    painelConexoes.current?.focus({ preventScroll: true });
+    painelConexoes.current?.scrollIntoView({ block: "nearest", behavior: rolagem() });
   }, [focoVisivel]);
+  const fecharEvento = () => {
+    const id = eventoFoco;
+    setEventoFoco(null);
+    document.getElementById(`evento-${id}`)?.focus({ preventScroll: true });
+  };
 
   /**
    * Marcas da barra. Os eventos entram porque a janela é estreita: com 3.600
@@ -818,6 +930,8 @@ export function Atlas({
     : null;
 
   const arrastando = useRef(false);
+  /** O gesto em curso já passou da folga: soltar não é clique. */
+  const arrastou = useRef(false);
   const ultimo = useRef<[number, number]>([0, 0]);
   /*
    * A vista vive também em refs. Pinça e trackpad mandam vários eventos entre
@@ -847,21 +961,27 @@ export function Atlas({
          React pode chamar o atualizador duas vezes, e efeito colateral lá
          dentro criaria dois tweens. */
       animacao.current?.kill();
-      animacao.current = gsap.to(tween.current, {
-        v: destino === "mapa" ? 1 : 0,
-        duration: 1.2,
-        ease: "power2.inOut",
-        onUpdate: () => setAlpha(tween.current.v),
-      });
+      const chegada = destino === "mapa" ? 1 : 0;
+      if (movimentoReduzido()) {
+        setAlpha(chegada);
+      } else {
+        tween.current.v = alpha;
+        animacao.current = gsap.to(tween.current, {
+          v: chegada,
+          duration: 1.2,
+          ease: "power2.inOut",
+          onUpdate: () => setAlpha(tween.current.v),
+        });
+      }
       setModo(destino);
-      if (destino === "mapa" && LARGURA < LARGURA_CELULAR) {
+      if (destino === "mapa" && celular) {
         const z = zoomQuePreenche(LARGURA, ALTURA);
         vista.current = { zoom: z, deslocamento: [0, 0] };
         setZoom(z);
         setDeslocamento([0, 0]);
       }
     },
-    [modo, LARGURA, ALTURA]
+    [modo, alpha, celular, LARGURA, ALTURA]
   );
 
   /**
@@ -922,27 +1042,95 @@ export function Atlas({
    * vista inicial (que no celular já abre ampliada), e daí em diante em ordem
    * de tamanho (`lib/geo/rotulos.ts`).
    */
-  const zoomDeAbertura = LARGURA < LARGURA_CELULAR ? zoomQuePreenche(LARGURA, ALTURA) : 1;
+  const zoomDeAbertura = celular ? zoomQuePreenche(LARGURA, ALTURA) : 1;
   const revelacaoDosNomes = rampa(zoom / zoomDeAbertura, 1.15, 1.7);
 
   const reenquadrar = useCallback(() => {
-    definirVista(LARGURA < LARGURA_CELULAR ? zoomQuePreenche(LARGURA, ALTURA) : 1, [0, 0]);
-  }, [definirVista, LARGURA, ALTURA]);
+    definirVista(celular ? zoomQuePreenche(LARGURA, ALTURA) : 1, [0, 0]);
+  }, [definirVista, celular, LARGURA, ALTURA]);
 
+  /** A busca: seleciona o país e leva a vista até ele, no modo em que se está. */
+  const irAoPais = useCallback(
+    (iso: Alpha3) => {
+      const p = preparado.paises.find((x) => x.alpha3 === iso);
+      setSelecionado(iso);
+      setClicado(p?.original ?? null);
+      setEntidadeClicada(null);
+      /* Só o território principal: com a Guiana junto, o meio da França cai no mar. */
+      const feicao = p?.principal ?? p?.original;
+      if (!feicao) return;
+      const ponto = geoCentroid(feicao);
+      setDestino({ feicao, ponto });
+      setRotacao([-ponto[0], -ponto[1]]);
+      if (modo === "mapa") {
+        const zoom = Math.max(vista.current.zoom, ZOOM_DA_BUSCA);
+        const p0 = criarProjecao({ largura: LARGURA, altura: ALTURA, alpha: 1, zoom })(ponto);
+        if (p0) definirVista(zoom, [LARGURA / 2 - p0[0], ALTURA / 2 - p0[1]]);
+      }
+    },
+    [preparado, modo, LARGURA, ALTURA, definirVista]
+  );
+
+  /*
+   * A vista volta com quem volta do dossiê. Ajuste de estado durante o render, e
+   * não em efeito: assim a navegação interna já pinta certo na primeira vez, e
+   * o acesso direto só troca depois de hidratar o HTML que o servidor mandou.
+   */
+  const hidratado = useSyncExternalStore(semAssinatura, () => true, () => false);
+  const [restaurado, setRestaurado] = useState(false);
+  if (hidratado && !restaurado) {
+    setRestaurado(true);
+    const v = lerVista();
+    if (v) {
+      const t = Math.min(Math.max(v.tempo, dominioAntigo[0]), dominioAcervo[1]);
+      setTempo(t);
+      setAntiga(t < dominioAcervo[0]);
+      setModo(v.modo);
+      setAlpha(v.modo === "mapa" ? 1 : 0);
+      setRotacao(v.rotacao);
+      setZoom(v.zoom);
+      setDeslocamento(v.deslocamento);
+      if (paises.some((p) => p.iso === v.selecionado)) setSelecionado(v.selecionado as Alpha3);
+    }
+  }
+  /* A vista em ref anda à frente do estado durante o gesto; só na volta é o estado que manda. */
+  useEffect(() => {
+    const v = restaurado && lerVista();
+    if (v) vista.current = { zoom: v.zoom, deslocamento: v.deslocamento };
+  }, [restaurado]);
+  useEffect(() => {
+    if (restaurado) guardarVista({ tempo, modo, rotacao, zoom, deslocamento, selecionado });
+  }, [restaurado, tempo, modo, rotacao, zoom, deslocamento, selecionado]);
 
   useEffect(() => {
-    const aoMudar = () => setTelaCheia(document.fullscreenElement !== null);
+    const aoMudar = () => setTelaCheiaNativa(document.fullscreenElement !== null);
     document.addEventListener("fullscreenchange", aoMudar);
     return () => document.removeEventListener("fullscreenchange", aoMudar);
   }, []);
 
+  /* O que a tela cheia do navegador daria de graça: a página parada atrás, e Escape sai. */
+  useEffect(() => {
+    if (!telaCheiaPorCss) return;
+    const pagina = document.documentElement;
+    pagina.style.overflow = "hidden";
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setTelaCheiaPorCss(false);
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => {
+      pagina.style.overflow = "";
+      window.removeEventListener("keydown", aoTeclar);
+    };
+  }, [telaCheiaPorCss]);
+
   const alternarTelaCheia = useCallback(() => {
     const el = raiz.current;
     if (!el) return;
+    if (telaCheiaPorCss) return setTelaCheiaPorCss(false);
     /*
      * A promessa é rejeitada quando o navegador recusa — falta de gesto do
-     * usuário, política de permissão — e engolir o erro é o certo: tela cheia é
-     * conforto, e conforto não pode derrubar o mapa.
+     * usuário, política de permissão —, e no iPhone a API nem existe. Nos dois
+     * casos o mapa cobre a janela por CSS: só a barra do navegador continua.
      *
      * As DUAS chamadas são opcionais pelo mesmo motivo: a API de tela cheia pode
      * não existir. Guardar só a de entrada era assimetria, e ela mordia — quem
@@ -950,8 +1138,9 @@ export function Atlas({
      * desguardada estourava fora do fluxo do React, onde nenhum `catch` pega.
      */
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-    else void el.requestFullscreen?.().catch(() => {});
-  }, []);
+    else if (!el.requestFullscreen) setTelaCheiaPorCss(true);
+    else void el.requestFullscreen().catch(() => setTelaCheiaPorCss(true));
+  }, [telaCheiaPorCss]);
 
   /*
    * A roda entra por ouvinte nativo com `passive: false`, e não por `onWheel`:
@@ -959,6 +1148,14 @@ export function Atlas({
    * `preventDefault` é ignorado — a página rolaria junto com o zoom.
    */
   const areaDoMapa = useRef<HTMLDivElement>(null);
+  const fecharCartao = useCallback(() => {
+    setSelecionado(null);
+    setClicado(null);
+    setEntidadeClicada(null);
+    setDestino(null);
+    /* O botão que fechou sumiu; o foco volta ao mapa, e não ao começo da página. */
+    areaDoMapa.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const el = areaDoMapa.current;
     if (!el || modo !== "mapa") return;
@@ -1013,8 +1210,8 @@ export function Atlas({
 
   const aoPressionar = useCallback((e: React.PointerEvent) => {
     arrastando.current = true;
+    if (dedos.current.size === 0) arrastou.current = false;
     ultimo.current = [e.clientX, e.clientY];
-    e.currentTarget.setPointerCapture?.(e.pointerId);
     dedos.current.set(e.pointerId, [e.clientX, e.clientY]);
     pinca.current = dedos.current.size === 2 ? medirPinca() : null;
   }, []);
@@ -1025,6 +1222,7 @@ export function Atlas({
       if (dedos.current.has(e.pointerId)) dedos.current.set(e.pointerId, [e.clientX, e.clientY]);
 
       if (modo === "mapa" && pinca.current && dedos.current.size === 2) {
+        arrastou.current = true;
         const agora = medirPinca();
         const r = e.currentTarget.getBoundingClientRect();
         const { meio: antes, dist } = pinca.current;
@@ -1040,6 +1238,16 @@ export function Atlas({
       const [px, py] = ultimo.current;
       const dx = e.clientX - px;
       const dy = e.clientY - py;
+      /*
+       * O ponteiro só é capturado quando o gesto vira arrasto. Capturado já no
+       * toque, o navegador entregava o clique a esta caixa, e não ao país ou ao
+       * evento embaixo dele: clicar no mapa não selecionava nada.
+       */
+      if (!arrastou.current) {
+        if (Math.hypot(dx, dy) < FOLGA_DO_CLIQUE) return;
+        arrastou.current = true;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }
       ultimo.current = [e.clientX, e.clientY];
 
       if (modo === "mapa") {
@@ -1071,6 +1279,7 @@ export function Atlas({
    */
   const aoPassar = useCallback(
     (e: React.PointerEvent) => {
+      if (arrastando.current && !arrastou.current) return;
       if (arrastando.current || !seletor || !fatia) {
         setSob(null);
         return;
@@ -1082,12 +1291,65 @@ export function Atlas({
     [seletor, fatia]
   );
 
+  /** Clique num país com contorno: o país de hoje e a entidade que a fatia põe ali. */
+  const selecionarNoMapa = useCallback(
+    (iso: Alpha3) => {
+      setSelecionado(iso);
+      setClicado(null);
+      setEntidadeClicada(feicaoSob ? (rotuloDaFatia(feicaoSob) ?? null) : null);
+    },
+    [feicaoSob]
+  );
+
+  /*
+   * Clique fora dos contornos, no mapa: o mesmo que o globo já fazia. Em 843 o
+   * Brasil não está aceso, e clicar ali precisa dizer que ele não existia. A
+   * conta inversa vale só na equirretangular pronta, que é linear.
+   */
+  const clicarNoVazio = (e: React.MouseEvent<HTMLElement>) => {
+    if (modo !== "mapa" || alpha !== 1 || (e.target as Element).closest("path, g")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const grau = 180 / Math.PI / (escalaPara(1, LARGURA) * zoom);
+    const lon = (e.clientX - r.left - LARGURA / 2 - deslocamento[0]) * grau;
+    const lat = -(e.clientY - r.top - ALTURA / 2 - deslocamento[1]) * grau;
+    const pais = Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? mundo.find((f) => geoContains(f, [lon, lat])) : null;
+    clicarNoGlobo(pais ?? null, feicaoSob ? (rotuloDaFatia(feicaoSob) ?? null) : null);
+  };
+
   /*
    * O globo parado é 3D; a animação de desenrolar e o mapa continuam no 2D, que
    * tem os nomes e o zoom de 24×. A troca acontece quando o achatado chega a
    * zero, e o giro passa de um para o outro por `rotacao`.
    */
   const em3D = webgl && modo === "globo" && alpha === 0;
+
+  const noMapa = modo === "mapa";
+  const ampliacao = noMapa
+    ? { vezes: zoom, noMinimo: zoom <= ZOOM_MIN, noMaximo: zoom >= ZOOM_MAX }
+    : { vezes: zoomDoGlobo, noMinimo: zoomDoGlobo <= 1, noMaximo: globoNoLimite };
+  const ampliar = (fator: number) => (noMapa ? aplicarZoom(fator) : globo.current?.ampliar(fator));
+  const verTudo = () => (noMapa ? reenquadrar() : globo.current?.afastarTudo());
+
+  /** O mapa em foco: setas movem a vista, + e − ampliam, 0 mostra o mundo inteiro. */
+  const aoTeclarNoMapa = (e: React.KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const seta = SETAS[e.key];
+    if (e.key === "+" || e.key === "=") ampliar(1.5);
+    else if (e.key === "-") ampliar(1 / 1.5);
+    else if (e.key === "0") verTudo();
+    /* Com o mundo inteiro à vista o mapa não anda, e a seta rola a página. */
+    else if (!seta || (noMapa && zoom <= ZOOM_MIN)) return;
+    else if (noMapa) {
+      const [x, y] = vista.current.deslocamento;
+      definirVista(vista.current.zoom, [x - seta[0] * 80, y + seta[1] * 80]);
+    } else if (em3D) globo.current?.girar(seta[0] * 15, seta[1] * 15);
+    else
+      setRotacao(([lambda, phi]) => [
+        lambda - seta[0] * 15,
+        Math.max(-90, Math.min(90, phi - seta[1] * 15)),
+      ]);
+    e.preventDefault();
+  };
 
   return (
     <div
@@ -1097,19 +1359,143 @@ export function Atlas({
         ela herdaria o preto do navegador em volta de uma página que é
         `bg-zinc-950`. O respiro impede a barra de tempo de encostar na borda.
       */
-      className={`flex w-full flex-col items-center gap-4 ${
-        telaCheia ? "justify-center bg-zinc-950 p-6" : ""
-      }`}
+      className={`flex w-full flex-col items-center gap-2 ${
+        telaCheia ? "overflow-y-auto bg-zinc-950 p-4 text-zinc-100 [justify-content:safe_center] *:shrink-0" : ""
+      } ${telaCheiaPorCss ? "fixed inset-0 z-50 overscroll-contain" : ""}`}
     >
+      {/*
+        Tudo o que muda a VISTA numa linha só, acima do mapa e na largura dele:
+        achar um país, globo ou mapa, zoom e tela cheia. O tempo fica embaixo, no
+        painel dele. O zoom entra à esquerda do grupo para os outros não andarem.
+      */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-2" style={{ maxWidth: LARGURA_PAINEL }}>
+        <BuscaDePais paises={paises} tempo={tempo} aoEscolher={irAoPais} />
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {VIAGENS_NO_MAPA &&
+            viagens.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={viagemFoco === v.id}
+                onClick={() => focarViagem(viagemFoco === v.id ? null : v.id)}
+                className={BOTAO}
+              >
+                {v.titulo}
+              </button>
+            ))}
+          {/*
+            O zoom é o que resolve o teto dos rótulos: a 900 px cabem 25 nomes e a
+            1600 px cabem 58, e aproximando cabe o resto — quem se aproxima da
+            Europa vê aparecer Chéquia e Bélgica, que no mundo inteiro nunca teriam
+            espaço. Só o globo 2D, de quem não tem WebGL, fica sem: ele não amplia.
+          */}
+          {(noMapa || webgl) && (
+            <div role="group" aria-label={t("ampliacao")} className={GRUPO}>
+              {!ampliacao.noMinimo && (
+                <button type="button" onClick={verTudo} title={t("mundoInteiro")} className={`${SEGMENTO} max-[359px]:hidden`}>
+                  <svg {...ICONE}>
+                    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                    <circle cx="12" cy="12" r="9" />
+                  </svg>
+                  <span className="sr-only lg:not-sr-only">{t("mundoInteiro")}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => ampliar(1 / 1.5)}
+                disabled={ampliacao.noMinimo}
+                aria-label={t("afastar")}
+                className={SEGMENTO}
+              >
+                −
+              </button>
+              {/* Anunciado: pelo teclado, o número é o único retorno do zoom. */}
+              <span
+                role="status"
+                className="hidden min-w-12 items-center justify-center font-mono text-xs text-zinc-400 sm:inline-flex"
+              >
+                {ampliacao.vezes.toFixed(1)}×
+              </span>
+              <button
+                type="button"
+                onClick={() => ampliar(1.5)}
+                disabled={ampliacao.noMaximo}
+                aria-label={t("aproximar")}
+                className={SEGMENTO}
+              >
+                +
+              </button>
+            </div>
+          )}
+          {/*
+            Dois estados nomeados, e não um botão cujo rótulo depende de onde a
+            animação está. "Desenrolar" descrevia o gesto; o leitor precisa saber
+            em que modo ESTÁ, e poder escolher — o globo para olhar, o mapa para
+            estudar.
+          */}
+          <div role="group" aria-label={t("modoDeVisualizacao")} className={GRUPO}>
+            {(["globo", "mapa"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => trocarModo(m)}
+                aria-pressed={modo === m}
+                className={SEGMENTO}
+              >
+                {m === "globo" ? t("globo") : t("mapa")}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={alternarTelaCheia}
+            aria-pressed={telaCheia}
+            title={telaCheia ? t("sairDaTelaCheia") : t("telaCheia")}
+            className={BOTAO}
+          >
+            <svg {...ICONE}>
+              <path d={telaCheia ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
+            </svg>
+            <span className="sr-only lg:not-sr-only">{telaCheia ? t("sairDaTelaCheia") : t("telaCheia")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/*
+        O cartão do país é vizinho do mapa, e não filho: no celular vem embaixo
+        dele, sem cobrir o mapa nem a barra de tempo; do tablet em diante flutua
+        no canto.
+      */}
+      <div
+        className="relative flex w-full flex-col items-center"
+        style={{ maxWidth: LARGURA_PAINEL }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !(selecionado || clicado)) return;
+          e.preventDefault();
+          fecharCartao();
+        }}
+      >
       <div
         ref={areaDoMapa}
-        className={`relative touch-none ${
+        tabIndex={0}
+        role="group"
+        aria-label={t("mapaNoTeclado")}
+        onKeyDown={aoTeclarNoMapa}
+        className={`relative max-w-full touch-none ${
           modo === "globo" || zoom > 1
             ? "cursor-grab active:cursor-grabbing"
             : "cursor-default"
         }`}
         style={{ width: LARGURA, height: ALTURA }}
-        onPointerDown={em3D ? undefined : aoPressionar}
+        onPointerDown={
+          em3D
+            ? undefined
+            : (e) => {
+                /* No toque não houve hover antes: é aqui que se sabe quem está sob o dedo. */
+                aoPassar(e);
+                aoPressionar(e);
+              }
+        }
         onPointerMove={
           em3D
             ? undefined
@@ -1124,6 +1510,12 @@ export function Atlas({
           aoSoltar();
           setSob(null);
         }}
+        /* Soltar depois de arrastar não é clique: girar o globo não pode abrir país. */
+        onClickCapture={(e) => {
+          if (!em3D && arrastou.current) e.stopPropagation();
+          arrastou.current = false;
+        }}
+        onClick={clicarNoVazio}
       >
         {em3D ? (
           <Globo3D
@@ -1133,8 +1525,11 @@ export function Atlas({
             claro={claro}
             rotacao={rotacao}
             onGirar={setRotacao}
+            comandos={globo}
+            onAmpliar={aoAmpliarGlobo}
             mundo={mundo}
             selecionado={clicado}
+            destino={destino}
             onClicar={clicarNoGlobo}
             onAbrir={abrirNoGlobo}
             onSob={setSob}
@@ -1192,11 +1587,11 @@ export function Atlas({
               {(() => { const n = rotuloDaFatia(feicaoSob); return n ? exibir(n) : t("semAtribuicao"); })()}
             </p>
             {feicaoSob.properties?.s && (
-              <p className="mt-0.5 text-[10px] text-amber-300/80">
+              <p className="mt-0.5 text-xs text-amber-300">
                 {t("sobDominioDe", { entidade: exibir(feicaoSob.properties.s) })}
               </p>
             )}
-            <p className="mt-0.5 text-[10px] text-zinc-500">
+            <p className="mt-0.5 text-xs text-zinc-400">
               {rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}
               {precisaoBaixa(feicaoSob) && t("fronteiraConjectural")}
             </p>
@@ -1216,7 +1611,7 @@ export function Atlas({
           zoom={zoomEfetivo}
           deslocamento={deslocamentoEfetivo}
           selecionado={selecionado}
-          onSelecionar={setSelecionado}
+          onSelecionar={selecionarNoMapa}
           tintaContorno={temaVisual ? { normal: temaVisual.contornoDossie, ativo: temaVisual.contornoAtivo } : undefined}
           onAbrir={abrirDossie}
           divididos={divididos}
@@ -1249,119 +1644,135 @@ export function Atlas({
           exibir={exibir}
         />
         )}
+      </div>
 
-        {!telaCheia && (paisSelecionado || clicado) && (
+        {(paisSelecionado || clicado) && (
           <CartaoDoPais
             pais={paisSelecionado}
             nomeSemDossie={clicado?.properties?.name ? exibir(clicado.properties.name) : null}
             periodo={periodoDoSelecionado}
             entidade={entidadeClicada ? exibir(entidadeClicada) : entidadeClicada}
-            ano={rotuloDeAnoHistorico(Math.floor(tempo), t.idioma)}
+            ano={rotuloDeAno(tempo, 900, t.idioma)}
+            /* Quem veio da busca está no teclado, e a busca acabou de se fechar. */
+            focar={destino !== null}
             onFechar={fecharCartao}
           />
         )}
       </div>
 
-      <TimeScrubber
-        largura={LARGURA}
-        valor={tempo}
-        dominio={dominio}
-        onChange={setTempo}
-        marcas={marcas}
-      />
+      <div className="w-full" style={{ maxWidth: LARGURA_PAINEL }}>
+        <TimeScrubber
+          valor={tempo}
+          dominio={dominio}
+          limites={limites}
+          onChange={mudarTempo}
+          marcas={marcas}
+          paradas={antiga && !viagemFoco ? mapasAntigos : undefined}
+          vizinho={
+            viagemFoco
+              ? undefined
+              : antiga
+                ? {
+                    lado: "fim",
+                    rotulo: t("voltarAoAcervo"),
+                    aoIr: () => {
+                      setAntiga(false);
+                      setTempo(dominioAcervo[0]);
+                    },
+                  }
+                : {
+                    lado: "inicio",
+                    rotulo: t("mapasMaisAntigos"),
+                    /* O último mapa antes do acervo: é o vizinho, e não um salto de 119 mil anos. */
+                    aoIr: () => mudarTempo(mapasAntigos.filter((pos) => pos < dominioAcervo[0]).at(-1) ?? dominioAntigo[0]),
+                  }
+          }
+        >
+          {/*
+            De que ano é a fronteira que está na tela, junto da data pedida.
 
-      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-        {VIAGENS_NO_MAPA &&
-          viagens.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => focarViagem(viagemFoco === v.id ? null : v.id)}
-            className={`rounded border px-2 py-1 transition-colors ${
-              viagemFoco === v.id
-                ? "border-amber-500 text-amber-400"
-                : "border-zinc-600 text-zinc-400 hover:bg-zinc-800"
+            As fronteiras são históricas, e a fatia é a última ANTERIOR à data,
+            então quase sempre há defasagem, e ela precisa estar escrita. Sem isso
+            o mapa afirmaria conhecer 1491 quando está mostrando 1400.
+
+            Quatro tons para quatro faixas. A frase anterior dizia "17 anos atrás
+            desta data" no mesmo tom em que diria "900 anos", e com vão mediano de
+            70 anos entre fatias isso apresentava o dado como melhor do que é.
+          */}
+          <p
+            className={`text-xs leading-relaxed [text-wrap:balance] ${
+              faixa === "remota" || faixa === "distante" ? "text-amber-400" : "text-zinc-400"
             }`}
           >
-            {v.titulo}
-          </button>
-        ))}
-        {/*
-          Dois estados nomeados, e não um botão cujo rótulo depende de onde a
-          animação está. "Desenrolar" descrevia o gesto; o leitor precisa saber
-          em que modo ESTÁ, e poder escolher — o globo para olhar, o mapa para
-          estudar.
-        */}
-        <div
-          role="group"
-          aria-label={t("modoDeVisualizacao")}
-          className="flex overflow-hidden rounded border border-zinc-600"
-        >
-          {(["globo", "mapa"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => trocarModo(m)}
-              aria-pressed={modo === m}
-              className={`px-2 py-1 transition-colors ${
-                modo === m
-                  ? "bg-zinc-700 text-zinc-100"
-                  : "text-zinc-400 hover:bg-zinc-800"
-              }`}
-            >
-              {m === "globo" ? t("globo") : t("mapa")}
-            </button>
-          ))}
-        </div>
-
-        {/*
-          Zoom só no mapa. É o que resolve o teto dos rótulos: a 900 px cabem 25
-          nomes e a 1600 px cabem 58, e aproximando cabe o resto — quem se
-          aproxima da Europa vê aparecer Chéquia e Bélgica, que no mundo inteiro
-          nunca teriam espaço.
-        */}
-        {modo === "mapa" && (
-          <div
-            role="group"
-            aria-label={t("ampliacao")}
-            className="flex items-center overflow-hidden rounded border border-zinc-600"
-          >
-            <button
-              onClick={() => aplicarZoom(1 / 1.5)}
-              disabled={zoom <= ZOOM_MIN}
-              aria-label={t("afastar")}
-              className="px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              −
-            </button>
-            <span className="min-w-10 border-x border-zinc-700 px-1 py-1 text-center font-mono text-[11px] text-zinc-400">
-              {zoom.toFixed(1)}×
-            </span>
-            <button
-              onClick={() => aplicarZoom(1.5)}
-              disabled={zoom >= ZOOM_MAX}
-              aria-label={t("aproximar")}
-              className="px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
-            >
-              +
-            </button>
-            {zoom > ZOOM_MIN && (
-              <button
-                onClick={reenquadrar}
-                className="border-l border-zinc-700 px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800"
-              >
-                {t("mundoInteiro")}
-              </button>
-            )}
-          </div>
-        )}
-
-        <button
-          onClick={alternarTelaCheia}
-          aria-pressed={telaCheia}
-          className="rounded border border-zinc-600 px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800"
-        >
-          {telaCheia ? t("sairDaTelaCheia") : t("telaCheia")}
-        </button>
+          {faixa === "exata" && fatiaAtual.conferidaAte && anoDoMapa >= fatiaAtual.ano + 1 ? (
+            <>
+              {t("fronteirasDe")}{" "}
+              <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
+              {t("semMudancaAte")}{" "}
+              <span className="font-mono">{rotuloDaConferencia(fatiaAtual.conferidaAte)}</span>.
+            </>
+          ) : faixa === "exata" ? (
+            <>
+              {t("fronteirasDe")}{" "}
+              <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
+              {t("aBaseDestaData")}.
+            </>
+          ) : faixa === "proxima" ? (
+            <>
+              {t("fronteirasDe")}{" "}
+              <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
+              {fatiaAtual.conferidaAte && (
+                <>
+                  {t("conferidasAte")}{" "}
+                  <span className="font-mono">{rotuloDaConferencia(fatiaAtual.conferidaAte)}</span>
+                </>
+              )}
+              {t(defasagem === 1 ? "antesDestaDataUm" : "antesDestaData", { n: defasagem })}.
+            </>
+          ) : faixa === "distante" ? (
+            <>
+              {t("atencaoFronteirasDe")}{" "}
+              <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
+              , <strong>{t("anosDefasagem", { n: defasagem })}</strong>{t("antesDestaDataSimples")}
+              {seguinte && (
+                <>
+                  {" "}
+                  {t("aBaseSeguinteE")}{" "}
+                  <span className="font-mono">{rotuloDeAnoHistorico(seguinte.ano, t.idioma)}</span>
+                  {t("entaoTodoEsseIntervalo")}
+                </>
+              )}
+              .
+            </>
+          ) : (
+            <>
+              {t("nestaFaixa")}{" "}
+              <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>,{" "}
+              <strong>{t("anosDefasagem", { n: defasagem.toLocaleString(bcp47(t.idioma)) })}</strong>{t("antes")}
+              {seguinte && (
+                <>
+                  {" "}
+                  {t("eASeguinteSoVemEm")}{" "}
+                  <span className="font-mono">{rotuloDeAnoHistorico(seguinte.ano, t.idioma)}</span>
+                </>
+              )}
+              {/* Travessão e não ponto: `rotuloDeAnoHistorico` já termina em
+                  "a.C." nas datas antigas, e o ponto virava "1000 a.C..". */}
+              {t("leiaComoOrdemDeGrandeza")}
+            </>
+          )}
+          </p>
+        </TimeScrubber>
       </div>
+
+      {/* O que se lê depois da primeira tela, na mesma largura do mapa e do painel. */}
+      <div className="flex w-full flex-col gap-6 pt-2" style={{ maxWidth: LARGURA_PAINEL }}>
+      {!telaCheia && !paisSelecionado && !clicado && (
+        <p className="text-sm text-zinc-400 [text-wrap:balance]">
+          {t("dicaDeClique")}
+          <span className="hidden sm:inline">{t("dicaDeTeclado")}</span>
+        </p>
+      )}
 
       {/*
         Conexões do evento em foco logo abaixo dos controles, colado no mapa:
@@ -1372,7 +1783,11 @@ export function Atlas({
         <section
           ref={painelConexoes}
           aria-label={t("acontecimentoEmFoco")}
-          className="w-full max-w-3xl scroll-mt-20 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 sm:p-6"
+          tabIndex={-1}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") fecharEvento();
+          }}
+          className="w-full scroll-mt-20 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 sm:p-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -1383,9 +1798,9 @@ export function Atlas({
             </div>
             <button
               type="button"
-              onClick={() => setEventoFoco(null)}
+              onClick={fecharEvento}
               aria-label={t("fechar")}
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-zinc-800 text-lg leading-none text-zinc-500 transition hover:border-amber-500/50 hover:text-amber-500 active:scale-95"
+              className={`${BOTAO} text-lg leading-none`}
             >
               ×
             </button>
@@ -1401,7 +1816,7 @@ export function Atlas({
           {dossieDoFoco && (
             <Link
               href={dossieDoFoco}
-              className="mt-5 inline-block rounded-full bg-amber-400 px-4 py-1.5 text-sm font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]"
+              className={`${BOTAO_PRINCIPAL} mt-5`}
             >
               {t("lerNoDossie")}
             </Link>
@@ -1415,7 +1830,7 @@ export function Atlas({
         linha sozinha afirmaria uma certeza que as fontes não têm.
       */}
       {!telaCheia && viagemSelecionada && (
-        <article className="w-full max-w-3xl rounded-2xl border border-amber-900/40 bg-amber-950/10 p-5">
+        <article className="w-full rounded-2xl border border-amber-900/40 bg-amber-950/10 p-5">
           <h2 className="text-sm font-semibold text-amber-200">
             {viagemSelecionada.titulo}
           </h2>
@@ -1423,16 +1838,16 @@ export function Atlas({
 
           {fontesDaViagem.length > 0 && (
             <footer className="mt-3 border-t border-amber-900/30 pt-2">
-              <p className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">
+              <p className="mb-1 text-xs uppercase tracking-wide text-zinc-500">
                 {fontesDaViagem.length === 1 ? t("fonte") : t("fontes")}
               </p>
               <ul className="space-y-1">
                 {fontesDaViagem.map((f) => (
                   <li key={f.id} className="text-xs text-zinc-400">
                     {f.titulo}
-                    {f.autor && <span className="text-zinc-600"> · {f.autor}</span>}
+                    {f.autor && <span className="text-zinc-500"> · {f.autor}</span>}
                     {f.data && (
-                      <span className="text-zinc-600"> · {rotuloDeData(f.data, t.idioma)}</span>
+                      <span className="text-zinc-500"> · {rotuloDeData(f.data, t.idioma)}</span>
                     )}
                   </li>
                 ))}
@@ -1450,10 +1865,10 @@ export function Atlas({
         para leitor de tela e busca da página acharem todos.
       */}
       {!telaCheia && eventosVisiveis.length > 0 && (
-        <section aria-label={t("acontecimentosPerto")} className="w-full max-w-5xl">
+        <section aria-label={t("acontecimentosPerto")} className="w-full">
           <div className="mb-2 flex items-baseline justify-between gap-4 border-b border-zinc-800 pb-2">
-            <h2 className="font-mono text-[11px] tracking-widest text-zinc-500">{t("acontecimentosPertoCaixa")}</h2>
-            <span className="font-mono text-[11px] text-zinc-600">{eventosVisiveis.length}</span>
+            <h2 className="font-mono text-xs tracking-widest text-zinc-400">{t("acontecimentosPertoCaixa")}</h2>
+            <span className="font-mono text-xs text-zinc-500">{eventosVisiveis.length}</span>
           </div>
           <ul className="gap-x-8 sm:columns-2 lg:columns-3">
             {eventosVisiveis.map((ev) => {
@@ -1465,14 +1880,15 @@ export function Atlas({
                 >
                   <button
                     type="button"
+                    id={`evento-${ev.id}`}
                     onClick={() => focarEvento(ev.id)}
                     aria-pressed={emFoco}
-                    className={`group grid w-full grid-cols-[5.75rem_1fr] gap-3 rounded-lg px-2 py-2 text-left text-sm leading-snug transition-colors hover:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-amber-500 ${
+                    className={`group grid min-h-11 w-full grid-cols-[6.25rem_1fr] content-center items-baseline gap-3 rounded-lg px-2 py-2 text-left text-sm leading-snug transition-colors hover:bg-zinc-900 focus-visible:-outline-offset-2 ${
                       emFoco ? "bg-amber-500/10" : ""
                     }`}
                   >
                     <span
-                      className={`pt-px font-mono text-[11px] transition-colors group-hover:text-amber-500 ${
+                      className={`font-mono text-xs transition-colors group-hover:text-amber-500 ${
                         emFoco ? "text-amber-500" : "text-zinc-500"
                       }`}
                     >
@@ -1494,7 +1910,8 @@ export function Atlas({
             <button
               type="button"
               onClick={() => setTodosOsEventos((v) => !v)}
-              className="mt-2 rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100"
+              aria-expanded={todosOsEventos}
+              className={`${BOTAO} mt-2`}
             >
               {todosOsEventos ? t("mostrarSoOsMaisProximos") : t("mostrarTodos", { total: eventosVisiveis.length })}
             </button>
@@ -1502,118 +1919,27 @@ export function Atlas({
         </section>
       )}
 
-      {!telaCheia && !paisSelecionado && !clicado && (
-        <p className="text-xs text-zinc-500 [text-wrap:balance]">
-          {t("dicaDeClique")}
-        </p>
-      )}
-
       {/*
-        De que ano é a fronteira que está na tela.
-
-        O §12 mandava avisar que as fronteiras eram as de hoje. Agora elas são
-        históricas, e o aviso mudou de conteúdo mas não de razão: a fatia é a
-        última ANTERIOR à data, então quase sempre há defasagem, e ela precisa
-        estar escrita. Sem isso o mapa afirmaria conhecer 1491 quando está
-        mostrando 1400.
-
-        O crédito ao lado não é enfeite: a base é CC-BY-SA e a atribuição é
-        condição da licença.
+        O crédito não é enfeite: a base é CC-BY-SA e a atribuição é condição da
+        licença. É POR FATIA, e não um só para o mapa todo: a de 2018 é geometria
+        própria, do Natural Earth, e creditá-la ao upstream seria atribuição falsa.
       */}
-      <p
-        className={`max-w-2xl text-center text-[10px] leading-relaxed ${
-          faixa === "remota"
-            ? "text-amber-400/90"
-            : faixa === "distante"
-              ? "text-amber-600/80"
-              : "text-zinc-600"
-        }`}
-      >
-        {/*
-          Quatro tons para quatro faixas. A frase anterior dizia "17 anos atrás
-          desta data" no mesmo tom em que diria "900 anos", e com vão mediano de
-          70 anos entre fatias isso apresentava o dado como melhor do que é.
-        */}
-        {faixa === "exata" && fatiaAtual.conferidaAte && tempo >= fatiaAtual.ano + 1 ? (
-          <>
-            {t("fronteirasDe")}{" "}
-            <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
-            {t("semMudancaAte")}{" "}
-            <span className="font-mono">{rotuloDaConferencia(fatiaAtual.conferidaAte)}</span>.
-          </>
-        ) : faixa === "exata" ? (
-          <>
-            {t("fronteirasDe")}{" "}
-            <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
-            {t("aBaseDestaData")}.
-          </>
-        ) : faixa === "proxima" ? (
-          <>
-            {t("fronteirasDe")}{" "}
-            <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
-            {fatiaAtual.conferidaAte && (
-              <>
-                {t("conferidasAte")}{" "}
-                <span className="font-mono">{rotuloDaConferencia(fatiaAtual.conferidaAte)}</span>
-              </>
-            )}
-            {t(defasagem === 1 ? "antesDestaDataUm" : "antesDestaData", { n: defasagem })}.
-          </>
-        ) : faixa === "distante" ? (
-          <>
-            {t("atencaoFronteirasDe")}{" "}
-            <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>
-            , <strong>{t("anosDefasagem", { n: defasagem })}</strong>{t("antesDestaDataSimples")}
-            {seguinte && (
-              <>
-                {" "}
-                {t("aBaseSeguinteE")}{" "}
-                <span className="font-mono">{rotuloDeAnoHistorico(seguinte.ano, t.idioma)}</span>
-                {t("entaoTodoEsseIntervalo")}
-              </>
-            )}
-            .
-          </>
+      <p className="max-w-3xl text-xs leading-relaxed text-zinc-500 [text-wrap:pretty]">
+        {fatiaAtual.local && t("geometriaPropria")}
+        {t("baseCartografica")} {credito.autor} (
+        {credito.url ? (
+          <a
+            href={credito.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-zinc-700 hover:text-zinc-400"
+          >
+            {credito.fonte}
+          </a>
         ) : (
-          <>
-            {t("nestaFaixa")}{" "}
-            <span className="font-mono">{rotuloDeAnoHistorico(fatiaAtual.ano, t.idioma)}</span>,{" "}
-            <strong>{t("anosDefasagem", { n: defasagem.toLocaleString(bcp47(t.idioma)) })}</strong>{t("antes")}
-            {seguinte && (
-              <>
-                {" "}
-                {t("eASeguinteSoVemEm")}{" "}
-                <span className="font-mono">{rotuloDeAnoHistorico(seguinte.ano, t.idioma)}</span>
-              </>
-            )}
-            {/* Travessão e não ponto: `rotuloDeAnoHistorico` já termina em
-                "a.C." nas datas antigas, e o ponto virava "1000 a.C..". */}
-            {t("leiaComoOrdemDeGrandeza")}
-          </>
-        )}{" "}
-        {/*
-          O crédito é POR FATIA, e não um só para o mapa todo. A fatia de 2018 é
-          geometria própria, do Natural Earth, e não do upstream — creditá-la a
-          ele seria atribuição falsa, o oposto do que a obrigação de crédito
-          existe para garantir.
-        */}
-        <span className="text-zinc-600">
-          {fatiaAtual.local && t("geometriaPropria")}
-          {t("baseCartografica")} {credito.autor} (
-          {credito.url ? (
-            <a
-              href={credito.url}
-              target="_blank"
-              rel="noreferrer"
-              className="underline decoration-zinc-700 hover:text-zinc-400"
-            >
-              {credito.fonte}
-            </a>
-          ) : (
-            credito.fonte
-          )}
-          ){t("creditoLicenca", { licenca: credito.licenca })}
-        </span>
+          credito.fonte
+        )}
+        ){t("creditoLicenca", { licenca: credito.licenca })}
       </p>
 
       {/*
@@ -1623,10 +1949,10 @@ export function Atlas({
       */}
       {!telaCheia && (
         <details className="group/ler w-full max-w-2xl">
-          <summary className="mx-auto w-fit cursor-pointer list-none rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
+          <summary className={`${BOTAO} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
             {t("comoLerEsteMapa")}
           </summary>
-          <div className="mt-4 space-y-3 text-xs leading-relaxed text-zinc-500 [text-wrap:pretty]">
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-zinc-400 [text-wrap:pretty]">
             {/*
               Os nomes do fundo. Sai de uma auditoria de 2026-08-19 sobre as 54
               fatias: de 64 Estados modernos de datação incontroversa, 36 aparecem
@@ -1637,9 +1963,9 @@ export function Atlas({
             */}
             <p>
               {t("nomesDoFundo")}{" "}
-              <span className="text-zinc-400">{t("reaproveitamONome")}</span>
+              <span className="text-zinc-200">{t("reaproveitamONome")}</span>
               {t("exemploArmenia")}{" "}
-              <span className="text-zinc-400">{t("semNomeNaoELazeroEstado")}</span>.
+              <span className="text-zinc-200">{t("semNomeNaoELazeroEstado")}</span>.
             </p>
             {/*
               A limitação mais importante do mapa 2D: o país aceso usa a silhueta de
@@ -1647,20 +1973,21 @@ export function Atlas({
               o atlas afirmar fronteiras que nunca existiram.
             */}
             <p>
-              {t("contornoDosPaises")} <span className="text-zinc-400">{t("acesosDestaque")}</span>
+              {t("contornoDosPaises")} <span className="text-zinc-200">{t("acesosDestaque")}</span>
               {t("ePeloJeitoDeHoje")}
-              <span className="text-zinc-400">{t("apagaConformeADataRecua")}</span>
+              <span className="text-zinc-200">{t("apagaConformeADataRecua")}</span>
               {t("explicacaoApagar")}
             </p>
             {/* O cinza tem dois significados, e é preciso dizer os dois. */}
             {modo === "mapa" && (
               <p>
-                {t("territorioEm")} <span className="text-zinc-400">{t("cinza")}</span>{t("ehTerraSem")}
+                {t("territorioEm")} <span className="text-zinc-200">{t("cinza")}</span>{t("ehTerraSem")}
               </p>
             )}
           </div>
         </details>
       )}
+      </div>
     </div>
   );
 }

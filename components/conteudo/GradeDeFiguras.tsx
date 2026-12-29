@@ -103,12 +103,12 @@ export function GradeDeFiguras({ figuras }: { figuras: FiguraNaGrade[] }) {
                     {f.nome}
                   </span>
                   {cargoDe(f) && (
-                    <span className="mt-0.5 block font-mono text-[10px] tracking-wide text-zinc-600">
+                    <span className="mt-0.5 block font-mono text-xs tracking-wide text-zinc-500">
                       {cargoDe(f)}
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                   {f.alegacoes > 0 ? t("alegacoes", { n: f.alegacoes }) : t("semAlegacoes")}
                 </span>
               </Link>

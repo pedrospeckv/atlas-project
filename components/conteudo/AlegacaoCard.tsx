@@ -36,7 +36,7 @@ export function AlegacaoCard({
       </header>
 
       {alegacao.data && (
-        <p className="mt-1 font-mono text-[11px] text-zinc-500">
+        <p className="mt-1 font-mono text-xs text-zinc-500">
           <Data v={alegacao.data} />
         </p>
       )}
@@ -48,7 +48,7 @@ export function AlegacaoCard({
       )}
 
       <footer className="mt-3 border-t border-zinc-800 pt-2">
-        <p className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">
+        <p className="mb-1 text-xs uppercase tracking-wide text-zinc-500">
           {citadas.length === 1 ? <L pt="Fonte" en="Source" es="Fuente" /> : <L pt="Fontes" en="Sources" es="Fuentes" />}
         </p>
         <ul className="space-y-1">
@@ -66,10 +66,10 @@ export function AlegacaoCard({
               ) : (
                 f.titulo
               )}
-              {f.autor && <span className="text-zinc-600"> · {f.autor}</span>}
-              {f.publicacao && <span className="text-zinc-600"> · {f.publicacao}</span>}
+              {f.autor && <span className="text-zinc-500"> · {f.autor}</span>}
+              {f.publicacao && <span className="text-zinc-500"> · {f.publicacao}</span>}
               {f.data && (
-                <span className="text-zinc-600"> · <Data v={f.data} /></span>
+                <span className="text-zinc-500"> · <Data v={f.data} /></span>
               )}
             </li>
           ))}

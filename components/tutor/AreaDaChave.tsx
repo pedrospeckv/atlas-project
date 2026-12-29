@@ -11,12 +11,13 @@ import {
 } from "@/lib/tutor/chave";
 import { verificarChave } from "@/lib/tutor/provedores";
 import { useTextos } from "@/lib/i18n/textos";
+import { BOTAO, BOTAO_PRINCIPAL } from "@/components/design/botao";
 import { TEXTOS_TUTOR, type ChaveTutor } from "./textos";
 
 /** A nota de custo de cada modelo, por idioma (o número é o do preço, a vírgula muda). */
 const NOTA_DO_MODELO: Record<string, ChaveTutor> = {
-  "claude-opus-5-5": "notaOpus",
-  "claude-sonnet-5-5": "notaSonnet",
+  "claude-opus-5-6": "notaOpus",
+  "claude-sonnet-5-6": "notaSonnet",
   "claude-haiku-5-5": "notaHaiku",
 };
 
@@ -56,7 +57,11 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    if (problema) return;
+    /* O botão não fica apagado sem dizer por quê: o clique responde o que falta. */
+    if (problema) {
+      setEstado({ tipo: "erro", msg: problema });
+      return;
+    }
     setEstado({ tipo: "verificando" });
     const erro = await verificarChave(c, t.idioma);
     if (erro) setEstado({ tipo: "erro", msg: erro });
@@ -64,7 +69,7 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
   }
 
   const campo =
-    "w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none";
+    "min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none";
 
   return (
     <form onSubmit={salvar} className="space-y-4" aria-label={t("formularioChave")}>
@@ -77,27 +82,30 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
         </p>
       </div>
 
-      <div role="radiogroup" aria-label={t("formatoApi")} className="grid grid-cols-2 gap-1 rounded-lg border border-zinc-700 p-1">
+      {/* Rádios do navegador: as setas trocam e o Tab passa uma vez só. */}
+      <fieldset className="grid grid-cols-2 gap-1 rounded-lg border border-zinc-700 p-1">
+        <legend className="sr-only">{t("formatoApi")}</legend>
         {(
           [
             ["anthropic", "Anthropic"],
             ["openai", t("compativelOpenAI")],
           ] as const
         ).map(([v, rotulo]) => (
-          <button
+          <label
             key={v}
-            type="button"
-            role="radio"
-            aria-checked={c.provedor === v}
-            onClick={() => trocarProvedor(v)}
-            className={`rounded-md px-2 py-1.5 text-sm transition-colors ${
-              c.provedor === v ? "bg-zinc-800 text-zinc-100" : "text-zinc-400 hover:text-zinc-200"
-            }`}
+            className="controle relative cursor-pointer rounded-md px-2 text-center text-sm text-zinc-400 transition-colors hover:text-zinc-100 has-checked:bg-zinc-800 has-checked:text-zinc-100 has-focus-visible:outline-2 has-focus-visible:outline-amber-500"
           >
+            <input
+              type="radio"
+              name="tutor-provedor"
+              checked={c.provedor === v}
+              onChange={() => trocarProvedor(v)}
+              className="sr-only"
+            />
             {rotulo}
-          </button>
+          </label>
         ))}
-      </div>
+      </fieldset>
 
       {c.provedor === "openai" && (
         <div className="space-y-2">
@@ -106,7 +114,7 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
           </label>
           <input
             id="tutor-base"
-            className={`${campo} font-mono text-sm`}
+            className={`${campo} font-mono sm:text-sm`}
             value={c.baseUrl}
             onChange={(e) => mudar({ baseUrl: e.target.value })}
             placeholder="https://api.openai.com/v1"
@@ -120,11 +128,8 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
                 key={p.nome}
                 type="button"
                 onClick={() => mudar({ baseUrl: p.baseUrl })}
-                className={`rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
-                  c.baseUrl === p.baseUrl
-                    ? "border-amber-500/60 text-amber-400"
-                    : "border-zinc-700 text-zinc-400 hover:border-zinc-500"
-                }`}
+                aria-pressed={c.baseUrl === p.baseUrl}
+                className={BOTAO}
               >
                 {p.nome}
               </button>
@@ -141,7 +146,8 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
         <input
           id="tutor-chave"
           type="password"
-          className={`${campo} font-mono text-sm`}
+          aria-describedby="tutor-chave-estado"
+          className={`${campo} font-mono sm:text-sm`}
           value={c.chave}
           onChange={(e) => mudar({ chave: e.target.value })}
           placeholder={c.provedor === "anthropic" ? "sk-ant-…" : "sk-…"}
@@ -168,14 +174,14 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
               </option>
             ))}
           </select>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-500 [text-wrap:balance]">
             {t("custoPorPergunta")}
           </p>
           </>
         ) : (
           <input
             id="tutor-modelo"
-            className={`${campo} font-mono text-sm`}
+            className={`${campo} font-mono sm:text-sm`}
             value={c.modelo}
             onChange={(e) => mudar({ modelo: e.target.value })}
             placeholder={t("modeloNoProvedor")}
@@ -194,11 +200,11 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
         />
         <span>
           {t("lembrarNesteNavegador")}
-          <span className="block text-xs text-zinc-500">{t("lembrarAviso")}</span>
+          <span className="block text-xs text-zinc-500 [text-wrap:balance]">{t("lembrarAviso")}</span>
         </span>
       </label>
 
-      <p role="status" aria-live="polite" className="min-h-5 text-sm">
+      <p id="tutor-chave-estado" role="status" aria-live="polite" className="min-h-5 text-sm">
         {estado.tipo === "erro" ? (
           <span className="text-rose-400">{estado.msg}</span>
         ) : estado.tipo === "verificando" ? (
@@ -211,18 +217,18 @@ export function AreaDaChave({ inicial, temSalva, onSalvar, onApagar, onCancelar 
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          disabled={!!problema || estado.tipo === "verificando"}
-          className="rounded-md bg-amber-500 px-4 py-2 text-sm font-medium text-zinc-950 transition-opacity disabled:opacity-40"
+          disabled={estado.tipo === "verificando"}
+          className={BOTAO_PRINCIPAL}
         >
           {estado.tipo === "verificando" ? t("conferindo") : t("conferirEUsar")}
         </button>
         {onCancelar && (
-          <button type="button" onClick={onCancelar} className="px-3 py-2 text-sm text-zinc-400 hover:text-zinc-200">
+          <button type="button" onClick={onCancelar} className={BOTAO}>
             {t("voltar")}
           </button>
         )}
         {temSalva && (
-          <button type="button" onClick={onApagar} className="ml-auto px-3 py-2 text-sm text-rose-400 hover:text-rose-300">
+          <button type="button" onClick={onApagar} className="controle ml-auto rounded-lg px-3 text-sm text-rose-400 hover:text-rose-300">
             {t("apagarChave")}
           </button>
         )}

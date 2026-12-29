@@ -1,29 +1,47 @@
 import { definirTextos } from "@/lib/i18n/textos";
 
-/** Textos do TimeScrubber (barra de tempo). Português é a referência. */
+/** Textos do TimeScrubber (painel de tempo). Português é a referência. */
 export const TEXTOS_TIME_SCRUBBER = definirTextos({
   pt: {
+    painel: "Data do mapa",
     irParaData: "Ir para a data",
-    exemploData: "1206, 221 a.C., 1500-04-22",
+    exemploData: "221 a.C.",
+    ajudaDaData: "Ano ou data: 1918, 221 a.C., 1941-12-07.",
+    dataInvalida: "Data não reconhecida. Escreva como 1918, 221 a.C. ou 1941-12-07.",
+    foraDoAlcance: "O atlas vai de {ini} a {fim}. Mostrando o limite mais próximo.",
     ir: "Ir",
+    hoje: "Hoje",
     reproduzir: "Reproduzir",
     pausar: "Pausar",
     linhaDoTempo: "Linha do tempo",
+    mapasDisponiveis: "Mapas disponíveis neste trecho",
   },
   en: {
+    painel: "Map date",
     irParaData: "Go to date",
-    exemploData: "1206, 221 BC, 1500-04-22",
+    exemploData: "221 BC",
+    ajudaDaData: "Year or date: 1918, 221 BC, 1941-12-07.",
+    dataInvalida: "Date not recognized. Write it like 1918, 221 BC or 1941-12-07.",
+    foraDoAlcance: "The atlas runs from {ini} to {fim}. Showing the nearest limit.",
     ir: "Go",
+    hoje: "Today",
     reproduzir: "Play",
     pausar: "Pause",
     linhaDoTempo: "Timeline",
+    mapasDisponiveis: "Maps available in this stretch",
   },
   es: {
+    painel: "Fecha del mapa",
     irParaData: "Ir a la fecha",
-    exemploData: "1206, 221 a. C., 1500-04-22",
+    exemploData: "221 a. C.",
+    ajudaDaData: "Año o fecha: 1918, 221 a. C., 1941-12-07.",
+    dataInvalida: "Fecha no reconocida. Escríbela como 1918, 221 a. C. o 1941-12-07.",
+    foraDoAlcance: "El atlas va de {ini} a {fim}. Se muestra el límite más cercano.",
     ir: "Ir",
+    hoje: "Hoy",
     reproduzir: "Reproducir",
     pausar: "Pausar",
     linhaDoTempo: "Línea del tiempo",
+    mapasDisponiveis: "Mapas disponibles en este tramo",
   },
 });

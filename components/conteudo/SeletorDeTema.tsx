@@ -32,7 +32,7 @@ export function SeletorDeTema() {
       onClick={() => escolher(claro ? "escuro" : "claro")}
       aria-label={rotulo}
       title={rotulo}
-      className="grid size-9 shrink-0 place-items-center rounded-full border border-zinc-800 text-zinc-400 transition hover:border-amber-500/50 hover:text-amber-500 active:scale-95"
+      className="controle aspect-square shrink-0 rounded-lg border border-zinc-800 text-zinc-400 transition-colors hover:border-zinc-600 hover:text-zinc-100"
     >
       {claro ? (
         <svg {...svg}>

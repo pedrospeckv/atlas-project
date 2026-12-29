@@ -167,6 +167,9 @@ export function precisaoBaixa(f: FatiaFeature): boolean {
  *
  * Quem chama precisa dizer na tela de que ano é a fatia que está vendo — é a
  * mesma regra do §12: declarar a limitação em vez de escondê-la.
+ *
+ * Recebe o ano ESCRITO (-221 é 221 a.C.), como as fatias o guardam. Quem tem a
+ * posição da barra de tempo passa antes por `anoEscritoDaPosicao`.
  */
 export function fatiaPara(anoFrac: number): FatiaIndice {
   let escolhida = FATIAS[0];
@@ -184,7 +187,10 @@ export function fatiaPara(anoFrac: number): FatiaIndice {
  * detalhe, 900 anos entre duas fatias antigas é outra conversa.
  */
 export function defasagemDaFatia(anoFrac: number): number {
-  return Math.max(0, Math.round(anoFrac - validaAte(fatiaPara(anoFrac))));
+  const base = validaAte(fatiaPara(anoFrac));
+  /* Não há ano zero: de 1 a.C. a 1 d.C. passa um ano, não dois. */
+  const anoZero = base < 0 && anoFrac > 0 ? 1 : 0;
+  return Math.max(0, Math.round(anoFrac - base) - anoZero);
 }
 
 /**

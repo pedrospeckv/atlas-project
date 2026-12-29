@@ -49,7 +49,7 @@ export interface Tema {
   especular: number;
   atmosfera: { cor: number; forca: number; raio: number; aditiva: boolean };
   estrelas: number;
-  /** Relevo em bump map, de `/geo/relevo.png`. Zero desliga. */
+  /** Relevo em bump map, de `/geo/relevo.webp`. Zero desliga. */
   relevo: number;
   /** Sombreado de encosta pintado na terra (`soft-light`), de 0 a 1. */
   sombreado?: number;

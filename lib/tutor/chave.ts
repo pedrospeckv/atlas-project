@@ -33,8 +33,8 @@ export interface Modelo {
 
 /** IDs exatos, sem sufixo de data. A chave é do leitor, então a escolha também. */
 export const MODELOS_ANTHROPIC: readonly Modelo[] = [
-  { id: "claude-opus-5-5", nome: "Claude Opus 5.5", nota: "~US$ 0,04" },
-  { id: "claude-sonnet-5-5", nome: "Claude Sonnet 5.5", nota: "~US$ 0,02" },
+  { id: "claude-opus-5-6", nome: "Claude Opus 5.6", nota: "~US$ 0,04" },
+  { id: "claude-sonnet-5-6", nome: "Claude Sonnet 5.6", nota: "~US$ 0,02" },
   { id: "claude-haiku-5-5", nome: "Claude Haiku 5.5", nota: "~US$ 0,001" },
 ];
 
@@ -74,6 +74,11 @@ export function lerConfig(): ConfigDoTutor | null {
       const bruto = s?.getItem(CHAVE_STORAGE);
       if (!bruto) continue;
       const c = { ...CONFIG_INICIAL, ...JSON.parse(bruto) } as ConfigDoTutor;
+      /* Modelo que saiu da lista vira o atual da mesma família: a chave guardada continua valendo. */
+      if (c.provedor === "anthropic" && !MODELOS_ANTHROPIC.some((m) => m.id === c.modelo)) {
+        const familia = String(c.modelo).split("-")[1];
+        c.modelo = MODELOS_ANTHROPIC.find((m) => m.id.split("-")[1] === familia)?.id ?? CONFIG_INICIAL.modelo;
+      }
       if (problemaNaConfig(c) === null) return c;
     } catch {
       /* conteúdo corrompido: ignora e segue */

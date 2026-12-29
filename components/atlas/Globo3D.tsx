@@ -17,12 +17,21 @@ import { pintarCosta, pintarFeicoes, pintarGranulado, pintarPlataforma, pintarSo
 import { carregarRasters, type Rasters } from "@/lib/geo/rasters";
 import { temaDoEstilo, type NomeDoEstilo } from "@/lib/geo/estilos";
 import { fatorDaRoda } from "@/lib/geo/gesto";
+import { movimentoReduzido } from "@/lib/ui/movimento";
 import { colocarRotulosNaVista, type VistaDeRotulos } from "@/lib/geo/rotulos";
 import { FONTE, REVELAR, criarMedidor, desenharRotulos, rampa } from "./desenhoDosRotulos";
 import type { ArcoDeConexao } from "./GeoOverlay";
 import { precisaoBaixa, type Fatia } from "@/lib/geo/fatias";
 import type { PaisFeature } from "@/lib/geo/mundo";
 import type { Evento } from "@/lib/conteudo/evento";
+
+/** O que os botões e o teclado pedem ao globo; o gesto fala com a cena direto. */
+export interface ComandosDoGlobo {
+  ampliar: (fator: number) => void;
+  girar: (dLon: number, dLat: number) => void;
+  /** Volta à altitude de abertura, com o globo inteiro à vista. */
+  afastarTudo: () => void;
+}
 
 interface Props {
   largura: number;
@@ -32,12 +41,18 @@ interface Props {
   /** Giro no formato do d3 (`[λ, φ]` centra em `-λ, -φ`), para o globo 2D e este concordarem. */
   rotacao: [number, number];
   onGirar: (r: [number, number]) => void;
+  /** Preenchida enquanto a cena existe. */
+  comandos: { current: ComandosDoGlobo | null };
+  /** Quantas vezes mais perto que na abertura, e se chegou ao limite. */
+  onAmpliar: (vezes: number, noLimite: boolean) => void;
   /** Geometria de hoje: é ela que diz de que país é o ponto clicado. */
   mundo: PaisFeature[];
   selecionado: PaisFeature | null;
   /** O país de hoje no ponto (abre o dossiê) e a entidade histórica que estava ali. */
   onClicar: (pais: PaisFeature | null, entidade: string | null) => void;
   onAbrir: (pais: PaisFeature) => void;
+  /** País achado pela busca: o globo vai até ele e traça o contorno de hoje. */
+  destino?: { feicao: PaisFeature; ponto: [number, number] } | null;
   /** Índice, em `fatia.feicoes`, da entidade histórica sob o ponteiro. */
   onSob: (indice: number | null) => void;
   eventos: readonly Evento[];
@@ -73,17 +88,24 @@ export function Globo3D(props: Props) {
     if (!el) return;
     const c = montarCena(el, atual);
     cena.current = c;
+    const { comandos } = atual.current;
+    comandos.current = c;
+    atual.current.onAmpliar(1, false);
     return () => {
+      comandos.current = null;
       c.desmontar();
       cena.current = null;
     };
   }, []);
 
-  const { largura, altura, fatia, claro, eventos, eventoFoco, arcos, selecionado, estilo = "atual" } = props;
+  const { largura, altura, fatia, claro, eventos, eventoFoco, arcos, selecionado, destino, estilo = "atual" } = props;
   useEffect(() => cena.current?.tamanho(largura, altura), [largura, altura]);
   useEffect(() => cena.current?.pintar(fatia, claro, estilo), [fatia, claro, estilo]);
   useEffect(() => cena.current?.marcar(eventos, eventoFoco, arcos ?? [], claro), [eventos, eventoFoco, arcos, claro]);
   useEffect(() => cena.current?.destacar(selecionado), [selecionado]);
+  useEffect(() => {
+    if (destino) cena.current?.irAte(destino.feicao, destino.ponto);
+  }, [destino]);
   useEffect(() => cena.current?.renomear(), [props.exibir]);
   useEffect(() => {
     const e = eventos.find((x) => x.id === eventoFoco);
@@ -122,6 +144,8 @@ const AMBAR = { escuro: "#fbbf24", claro: "#b45309" };
 
 function montarCena(el: HTMLDivElement, atual: { current: Props }) {
   const p0 = atual.current;
+  /* Movimento reduzido: sem voo, sem inércia e sem pulso; arrastar continua igual. */
+  const quieto = movimentoReduzido();
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(p0.largura, p0.altura);
@@ -139,7 +163,7 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
 
   const controles = new OrbitControls(camera, renderer.domElement);
   Object.assign(controles, {
-    enableDamping: true,
+    enableDamping: !quieto,
     dampingFactor: 0.08,
     rotateSpeed: 0.45,
     enablePan: false,
@@ -169,14 +193,16 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
     voo = null;
     const base = altitudeAlvo ?? camera.position.length() - 1;
     altitudeAlvo = THREE.MathUtils.clamp(base / fator, ALT_MIN, ALT_MAX);
+    contarAmpliacao(altitudeAlvo);
   };
+  const contarAmpliacao = (altitude: number) => atual.current.onAmpliar((inicial - 1) / altitude, altitude <= ALT_MIN);
   controles.addEventListener("start", () => (voo = null));
-  controles.addEventListener("end", () => {
-    const v = camera.position;
+  const contarGiro = (v: THREE.Vector3) => {
     const lat = (Math.asin(v.y / v.length()) * 180) / Math.PI;
     const lon = (Math.atan2(-v.z, v.x) * 180) / Math.PI;
     atual.current.onGirar([-lon, -lat]);
-  });
+  };
+  controles.addEventListener("end", () => contarGiro(camera.position));
 
   /* Luz presa à câmera: o lado que se olha é sempre o iluminado, vindo de cima e da esquerda. */
   const ambiente = new THREE.AmbientLight(0xffffff, 0.6);
@@ -279,7 +305,7 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
   cena.add(limbo);
 
   /*
-   * Relevo, de `/geo/relevo.png` em bump map, mais o sombreado e a plataforma
+   * Relevo, de `/geo/relevo.webp` em bump map, mais o sombreado e a plataforma
    * continental pintados na textura. Sem os arquivos o globo continua liso.
    */
   let rasters: Rasters | null = null;
@@ -340,6 +366,8 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
    */
   let sob: string | null = null;
   let selecionada: string | null = null;
+  /** Contorno de HOJE do país achado pela busca; tracejado, porque não é a fronteira da época. */
+  let contorno: PaisFeature | null = null;
   const chaveDe = (i: number | null) =>
     i === null || !fatiaAtual ? null : (fatiaAtual.feicoes[i]?.properties?.n ?? `#${i}`);
   const partesDe = (chave: string) =>
@@ -433,6 +461,15 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
       cs.lineWidth = 2.4;
       cs.stroke();
     }
+    if (contorno) {
+      cs.beginPath();
+      caminhoSobre(contorno);
+      cs.setLineDash([7, 4]);
+      cs.strokeStyle = claro ? AMBAR.claro : AMBAR.escuro;
+      cs.lineWidth = 2.4;
+      cs.stroke();
+      cs.setLineDash([]);
+    }
     texSobre.needsUpdate = true;
   }
 
@@ -505,7 +542,22 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
 
   function voarPara(lon: number, lat: number) {
     altitudeAlvo = null;
-    voo = { de: camera.position.clone(), para: vetor(lon, lat, Math.max(2.4, Math.min(camera.position.length(), DISTANCIA))), t: 0 };
+    const para = vetor(lon, lat, Math.max(2.4, Math.min(camera.position.length(), DISTANCIA)));
+    if (quieto) camera.position.copy(para);
+    else voo = { de: camera.position.clone(), para, t: 0 };
+    contarAmpliacao(para.length() - 1);
+  }
+
+  /** Um passo de seta: menor de perto, como no arrasto. */
+  function girar(dLon: number, dLat: number) {
+    voo = null;
+    const v = camera.position;
+    const r = v.length();
+    const f = THREE.MathUtils.clamp((r - 1) / 2.9, 0.12, 1);
+    const lat = (Math.asin(v.y / r) * 180) / Math.PI + dLat * f;
+    const lon = (Math.atan2(-v.z, v.x) * 180) / Math.PI + dLon * f;
+    camera.position.copy(vetor(lon, THREE.MathUtils.clamp(lat, -89, 89), r));
+    contarGiro(camera.position);
   }
 
   /* Ponteiro. */
@@ -558,6 +610,7 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
     if (m?.evento) atual.current.onFocarEvento(m.evento.id);
     else {
       selecionada = chaveDe(m?.hist ?? null);
+      contorno = null;
       pintarSobre();
       const h = m?.hist ?? null;
       atual.current.onClicar(m?.moderno ?? null, h === null ? null : (fatiaAtual?.feicoes[h]?.properties?.n ?? null));
@@ -715,15 +768,17 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
     } else if (altitudeAlvo !== null) {
       /* Amortecimento exponencial: ~90% do caminho em 0,2 s, independente do fps. */
       const alt = camera.position.length() - 1;
-      const proxima = alt + (altitudeAlvo - alt) * (1 - Math.exp(-dt * 12));
+      const proxima = quieto ? altitudeAlvo : alt + (altitudeAlvo - alt) * (1 - Math.exp(-dt * 12));
       camera.position.setLength(1 + proxima);
       if (Math.abs(altitudeAlvo - proxima) < 1e-4) altitudeAlvo = null;
     }
     /* Perto da superfície o mesmo arrasto giraria o mundo rápido demais. */
     controles.rotateSpeed = 0.45 * THREE.MathUtils.clamp((camera.position.length() - 1) / 2.9, 0.12, 1);
     controles.update();
+    /* Os nomes projetam por esta matriz, que o Three só refaz ao desenhar: num salto da câmera ficariam no lugar antigo. */
+    camera.updateMatrixWorld();
     atualizarNomes();
-    const t = relogio.elapsedTime;
+    const t = quieto ? 0 : relogio.elapsedTime;
     for (const o of grupoArcos.children) {
       const u = ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
       if (u?.t) u.t.value = t;
@@ -739,10 +794,19 @@ function montarCena(el: HTMLDivElement, atual: { current: Props }) {
     pintar,
     marcar,
     voarPara,
+    girar,
+    ampliar: pedirAltitude,
+    afastarTudo: () => pedirAltitude((altitudeAlvo ?? camera.position.length() - 1) / (inicial - 1)),
     /* O Atlas só diz quando a seleção acaba (cartão fechado); o que destacar, o clique já decidiu. */
     destacar(f: PaisFeature | null) {
-      if (!f) selecionada = null;
+      if (!f) selecionada = contorno = null;
       pintarSobre();
+    },
+    irAte(f: PaisFeature, [lon, lat]: [number, number]) {
+      selecionada = null;
+      contorno = f;
+      pintarSobre();
+      voarPara(lon, lat);
     },
     /* O idioma mudou: os mesmos lugares, outros nomes. */
     renomear() {

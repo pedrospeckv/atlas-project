@@ -8,6 +8,8 @@ import {
   rotuloDeAno,
   rotuloDeData,
   interpretarData,
+  posicaoDaData,
+  anoEscritoDaPosicao,
 } from "./tempo";
 import type { Pais } from "./pais";
 import type { Viagem } from "./viagem";
@@ -221,5 +223,59 @@ describe("rotuloDeAno", () => {
 
   it("mostra mês e ano em escala curta", () => {
     expect(rotuloDeAno(1500 + 68 / 365, 1)).toMatch(/mar.*1500/i);
+  });
+});
+
+describe("fim da linha", () => {
+  it("é o ano corrente, e não o seguinte", () => {
+    const [, fim] = intervaloDoAcervo([brasil]);
+    expect(rotuloDeAno(fim, 900)).toBe(String(new Date().getFullYear()));
+    expect(dataDeAnoFracionario(fim)).toBe(`${new Date().getFullYear()}-12-31`);
+  });
+});
+
+describe("posicaoDaData", () => {
+  it("lê a pré-história, com ou sem separador, nos três idiomas", () => {
+    for (const t of ["123000 a.C.", "123.000 a.C.", "123,000 BC", "123 000 a. C.", "123000 BCE"]) {
+      expect(posicaoDaData(t), t).toBe(-122999);
+    }
+    expect(posicaoDaData("10.000 a.C.")).toBe(-9999);
+  });
+
+  it("é a volta do rótulo, em cada idioma", () => {
+    for (const idioma of ["pt", "en", "es"] as const) {
+      for (const pos of [-122999, -9999, -3999, -220, 0, 1, 1918]) {
+        expect(posicaoDaData(rotuloDeAno(pos, 900, idioma)), `${idioma} ${pos}`).toBe(pos);
+      }
+    }
+  });
+
+  it("continua recusando o que não é data", () => {
+    for (const lixo of ["12345", "0 a.C.", "ontem", "1.2 a.C.", "123000 d.C."]) {
+      expect(posicaoDaData(lixo), lixo).toBeNull();
+    }
+  });
+});
+
+describe("ida e volta do dia", () => {
+  it("a data digitada volta igual para a tela, em todos os dias do ano", () => {
+    const meses = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    for (const ano of ["-221", "-1", "1", "1500", "1941", "2026"]) {
+      meses.forEach((dias, m) => {
+        for (let d = 1; d <= dias; d++) {
+          const data = `${ano}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          expect(dataDeAnoFracionario(anoFracionarioDe(data))).toBe(data);
+        }
+      });
+    }
+  });
+});
+
+describe("anoEscritoDaPosicao", () => {
+  it("não tem ano zero na virada", () => {
+    expect(anoEscritoDaPosicao(anoFracionarioDe("-221"))).toBe(-221);
+    expect(anoEscritoDaPosicao(anoFracionarioDe("-1"))).toBe(-1);
+    expect(anoEscritoDaPosicao(anoFracionarioDe("1"))).toBe(1);
+    expect(anoEscritoDaPosicao(1918.5)).toBe(1918.5);
   });
 });

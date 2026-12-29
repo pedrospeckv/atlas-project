@@ -1,3 +1,4 @@
+import { BOTAO } from "@/components/design/botao";
 import path from "node:path";
 import Link from "next/link";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
@@ -95,7 +96,7 @@ export default async function BibliotecaPage() {
           título quer a lista; quem chega olhando quer a estante.
         */}
         <section className="space-y-2">
-          <h2 className="border-b border-zinc-800 pb-2 font-mono text-[11px] uppercase tracking-widest text-zinc-500">
+          <h2 className="border-b border-zinc-800 pb-2 font-mono text-xs uppercase tracking-widest text-zinc-500">
             <L pt="Por leitura" en="By reading order" es="Por lectura" />
           </h2>
           <ul className="space-y-2">
@@ -113,12 +114,12 @@ export default async function BibliotecaPage() {
                       </Link>
                     </h3>
                     {l.terminadoEm && (
-                      <span className="shrink-0 font-mono text-[10px] tracking-widest text-amber-500">
+                      <span className="font-mono text-xs sm:shrink-0 tracking-widest text-amber-500">
                         <L pt="LIDO" en="READ" es="LEÍDO" /> <Data v={l.terminadoEm} />
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-0.5 font-mono text-xs text-zinc-500">
                     {l.autor}
                     {l.editora && ` · ${l.editora}`}
                     {l.paginas && ` · ${l.paginas}p`}
@@ -132,7 +133,7 @@ export default async function BibliotecaPage() {
                           <Link
                             key={a}
                             href={alvo.href}
-                            className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500"
+                            className={BOTAO}
                           >
                             <RotuloDoAlvo alvo={alvo} traducoes={traducoes} />
                           </Link>

@@ -1,3 +1,4 @@
+import { BOTAO, BOTAO_PRINCIPAL } from "@/components/design/botao";
 import path from "node:path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -366,14 +367,14 @@ export default async function PaisPage({
                 {primeiro && (
                   <Link
                     href={`/pais/${pais.iso}/${primeiro.id}`}
-                    className="rounded-full bg-amber-400 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:brightness-110 active:scale-[0.98]"
+                    className={BOTAO_PRINCIPAL}
                   >
                     <L pt="Começar a leitura →" en="Start reading →" es="Empezar la lectura →" />
                   </Link>
                 )}
                 <a
                   href="#periodos"
-                  className="rounded-full border border-zinc-800 px-5 py-2 text-sm text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-100"
+                  className={BOTAO}
                 >
                   <L pt="Ver os períodos" en="See the periods" es="Ver los períodos" />
                 </a>
@@ -402,7 +403,7 @@ export default async function PaisPage({
                 className="flex h-2 gap-0.5 overflow-hidden rounded-full"
                 classeDoTrecho="basis-0 bg-zinc-700 transition-colors hover:bg-amber-500"
               />
-              <div className="mt-2 flex justify-between font-mono text-[11px] text-zinc-600">
+              <div className="mt-2 flex justify-between font-mono text-xs text-zinc-500">
                 <span>{primeiro && <Data v={primeiro.inicio} />}</span>
                 <span>{ultimo?.fim ? <Data v={ultimo.fim} /> : <L pt="hoje" en="today" es="hoy" />}</span>
               </div>
@@ -425,7 +426,7 @@ export default async function PaisPage({
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-serif text-xl text-zinc-50">{titulo}</h3>
-                  <span className="shrink-0 font-mono text-[11px] text-zinc-500 transition-colors group-hover:text-amber-500">
+                  <span className="font-mono text-xs sm:shrink-0 text-zinc-500 transition-colors group-hover:text-amber-500">
                     {contador}
                   </span>
                 </div>
@@ -477,12 +478,12 @@ export default async function PaisPage({
                   <p className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
                       href={`/pais/${pais.iso}/${p.id}`}
-                      className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500"
+                      className={BOTAO}
                     >
                       <L pt="Ler o período →" en="Read the period →" es="Leer el período →" />
                     </Link>
                     {p.entidades.length >= 2 && (
-                      <span className="font-mono text-[10px] text-zinc-600">
+                      <span className="font-mono text-xs text-zinc-500">
                         {p.entidades.length} <L pt="Estados neste território" en="States in this territory" es="Estados en este territorio" />
                       </span>
                     )}
@@ -542,7 +543,7 @@ export default async function PaisPage({
                             <cite className="block font-serif text-lg not-italic leading-snug text-zinc-100 [text-wrap:balance]">
                               {ob.titulo}
                             </cite>
-                            <p className="mt-1 font-mono text-[11px] leading-relaxed text-zinc-500">
+                            <p className="mt-1 font-mono text-xs leading-relaxed text-zinc-500">
                               {ob.autor} · {rotuloDeAnoHistorico(parseInt(ob.data, 10))} · {ROTULO_GENERO_POR_IDIOMA[lg][ob.genero]}
                             </p>
                           </>
@@ -580,7 +581,7 @@ export default async function PaisPage({
                     href={`/nacao/${n.id}`}
                     className="group flex h-full flex-col rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 transition-colors hover:border-amber-500/40"
                   >
-                    <span className="font-mono text-[10px] tracking-wider text-zinc-600">
+                    <span className="font-mono text-xs tracking-wider text-zinc-500">
                       {n.outrosNomes.join(" · ")}
                     </span>
                     <span className="mt-1 font-serif text-xl text-zinc-50 group-hover:text-amber-500">
@@ -598,7 +599,7 @@ export default async function PaisPage({
                         .
                       </span>
                     )}
-                    <span className="mt-4 font-mono text-[10px] tracking-wider text-amber-500/70">
+                    <span className="mt-4 font-mono text-xs tracking-wider text-amber-500">
                       {n.reconhecimento.instrumento.toUpperCase()} →
                     </span>
                   </Link>
@@ -631,7 +632,7 @@ export default async function PaisPage({
                     href={`/episodio/${e.id}`}
                     className="group flex h-full flex-col rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 transition-colors hover:border-amber-500/40"
                   >
-                    <span className="font-mono text-[10px] tracking-wider text-zinc-600">
+                    <span className="font-mono text-xs tracking-wider text-zinc-500">
                       <Data v={e.inicio} />–{e.fim ? <Data v={e.fim} /> : ""}
                     </span>
                     <span className="mt-1 font-serif text-xl text-zinc-50 group-hover:text-amber-500">
@@ -642,7 +643,7 @@ export default async function PaisPage({
                         {em3(variantes(traducoes, `ep:${e.id}`, e), (ep) => ep.subtitulo)}
                       </span>
                     )}
-                    <span className="mt-4 font-mono text-[10px] tracking-wider text-amber-500/70">
+                    <span className="mt-4 font-mono text-xs tracking-wider text-amber-500">
                       {e.blocos.length} <L pt="MOMENTOS" en="MOMENTS" es="MOMENTOS" /> · {imagensDe(e)}{" "}
                       <L pt="IMAGENS →" en="IMAGES →" es="IMÁGENES →" />
                     </span>
@@ -673,7 +674,7 @@ export default async function PaisPage({
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-serif text-xl text-zinc-50 group-hover:text-amber-500">{e.titulo}</span>
-                      <span className="shrink-0 font-mono text-[10px] tracking-wider text-zinc-600">
+                      <span className="font-mono text-xs sm:shrink-0 tracking-wider text-zinc-500">
                         {e.chapas.length} <L pt="CHAPAS" en="SLATES" es="PLANCHAS" /> ·{" "}
                         <L pt="CONFERIDO EM" en="VERIFIED ON" es="VERIFICADO EL" />{" "}
                         <Data v={e.conferidoEm} />
@@ -714,13 +715,13 @@ export default async function PaisPage({
                 <article key={d.id} className="rounded-2xl border border-amber-900/40 bg-amber-950/10 p-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="font-serif text-xl text-amber-200">{d.nome}</h3>
-                    <span className="shrink-0 font-mono text-xs tracking-wider text-amber-500">
+                    <span className="font-mono text-xs sm:shrink-0 tracking-wider text-amber-500">
                       <L pt="desde" en="since" es="desde" /> <Data v={d.desde} />
                     </span>
                   </div>
                   {d.recorte === "nenhum" && (
                     /* Sem polígono na base, o mapa só põe um alfinete — e o dossiê precisa dizer. */
-                    <p className="mt-3 text-xs leading-relaxed text-amber-500/80">
+                    <p className="mt-3 text-xs leading-relaxed text-amber-500">
                       <L pt="Administrado por" en="Administered by" es="Administrado por" />{" "}
                       {[...d.paises, ...(d.forasteiros ?? [])].join(", ")}.{" "}
                       <L
@@ -768,7 +769,7 @@ export default async function PaisPage({
                         </summary>
                         <div className="mt-2 max-w-[65ch] space-y-3 text-zinc-400 sm:ml-[8rem]">
                           {ev.paises.length > 1 && (
-                            <p className="font-mono text-[10px] tracking-wide text-zinc-600">
+                            <p className="font-mono text-xs tracking-wide text-zinc-500">
                               <L pt="também:" en="also:" es="también:" /> {ev.paises.filter((p) => p !== iso).join(", ")}
                             </p>
                           )}
@@ -776,7 +777,7 @@ export default async function PaisPage({
                           {per && (
                             <Link
                               href={`/pais/${pais.iso}/${per.id}#${e.id}`}
-                              className="inline-block rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 transition hover:border-amber-500/50 hover:text-amber-500"
+                              className={BOTAO}
                             >
                               <L pt="Ler em" en="Read in" es="Leer en" /> {em3(variantes(traducoes, `p:${per.id}`, per), (pp) => pp.rotulo)} →
                             </Link>

@@ -2,6 +2,7 @@ import path from "node:path";
 import Link from "next/link";
 import { ListaDeFontes } from "@/components/design/ListaDeFontes";
 import { BarraDoTopo } from "@/components/design/BarraDoTopo";
+import { CabecalhoDeSecao } from "@/components/design/CabecalhoDeSecao";
 import { notFound } from "next/navigation";
 import { carregarAcervo } from "@/lib/conteudo/carregar";
 import { indexarAlvos } from "@/lib/conteudo/ligacoes";
@@ -105,14 +106,15 @@ export default async function NacaoPage({
           O critério, em destaque e não em nota de rodapé. Ver o cabeçalho.
         */}
         <section className="mb-16 md:mb-24">
-          <div className="mb-10 border-b border-zinc-800 pb-4">
-            <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-              <L pt="Por que está no atlas" en="Why it is in the atlas" es="Por qué está en el atlas" />
-            </h2>
-            <p className="mt-1 font-mono text-xs tracking-widest text-amber-500/80">
-              {nacao.reconhecimento.instrumento.toUpperCase()} · <Data v={nacao.reconhecimento.data} />
-            </p>
-          </div>
+          <CabecalhoDeSecao
+            className="mb-10"
+            titulo={<L pt="Por que está no atlas" en="Why it is in the atlas" es="Por qué está en el atlas" />}
+            contador={
+              <>
+                {nacao.reconhecimento.instrumento.toUpperCase()} · <Data v={nacao.reconhecimento.data} />
+              </>
+            }
+          />
           <div className="max-w-3xl border-l-2 border-amber-500/60 pl-6 text-lg text-zinc-300">
             {em3(vn, (n) => (
               <Prosa texto={n.reconhecimento.textoMdx} alvos={alvos} />
@@ -125,7 +127,7 @@ export default async function NacaoPage({
             <h2 className="border-t border-zinc-800 pt-8 font-serif text-2xl tracking-tight text-zinc-200 md:text-3xl">
               {em3(vn, (n) => n.legislatura?.nome)}
             </h2>
-            <p className="mt-2 font-mono text-xs tracking-widest text-amber-500/80">
+            <p className="mt-2 font-mono text-xs tracking-widest text-amber-500">
               <L pt="DESDE" en="SINCE" es="DESDE" /> <Data v={nacao.legislatura.desde} /> ·{" "}
               <L
                 pt={ROTULO_COMPETENCIA[nacao.legislatura.competencia].toUpperCase()}
@@ -143,11 +145,10 @@ export default async function NacaoPage({
 
         {episodios.length > 0 && (
           <section className="mb-16 md:mb-24">
-            <div className="mb-10 border-b border-zinc-800 pb-4">
-              <h2 className="font-serif text-3xl tracking-tight text-zinc-50 md:text-4xl">
-                <L pt="A história" en="The history" es="La historia" />
-              </h2>
-            </div>
+            <CabecalhoDeSecao
+              className="mb-10"
+              titulo={<L pt="A história" en="The history" es="La historia" />}
+            />
             <ul className="space-y-3">
               {episodios.map((e) => (
                 <li key={e.id}>
@@ -155,7 +156,7 @@ export default async function NacaoPage({
                     <p className="font-serif text-2xl tracking-tight text-zinc-200 transition-colors group-hover:text-amber-500">
                       {em3(variantes(traducoes, `ep:${e.id}`, e), (ep) => ep.titulo)}
                     </p>
-                    <p className="mt-1 font-mono text-xs tracking-widest text-zinc-600">
+                    <p className="mt-1 font-mono text-xs tracking-widest text-zinc-500">
                       <Data v={e.inicio} />–{e.fim ? <Data v={e.fim} /> : ""}
                       {" · "}
                       {e.blocos.length} <L pt="MOMENTOS" en="MOMENTS" es="MOMENTOS" /> · {imagensDe(e)}{" "}
@@ -210,7 +211,7 @@ export default async function NacaoPage({
           verbete, tem parlamento e tem alfinete, e mesmo assim não tem contorno
           no globo. Dizer por quê é mais honesto que deixar parecer descuido.
         */}
-        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-zinc-600">
+        <p className="mt-16 max-w-3xl text-xs leading-relaxed text-zinc-500">
           <L
             pt={`No globo, ${nacao.nome} aparece como marcador e não como contorno. A base cartográfica que o atlas empacota desenha ${anfitriao?.nome ?? "o país"} como uma feição só, e traçar a fronteira à mão seria inventar a linha — num projeto cujo assunto é justamente a fronteira, o marcador é a afirmação honesta disponível.`}
             en={`On the globe, ${vn.en.nome} appears as a marker and not as an outline. The cartographic base the atlas ships draws ${anfitriao?.nome ?? "the country"} as a single feature, and tracing the border by hand would be inventing the line — in a project whose subject is precisely the border, the marker is the honest statement available.`}

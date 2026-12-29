@@ -55,7 +55,7 @@ export function IndicadorChart({
     <figure className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
       <figcaption className="mb-2">
         <p className="text-sm font-semibold text-zinc-100">{indicador.nome}</p>
-        <p className="text-[11px] text-zinc-500">{indicador.unidade}</p>
+        <p className="text-xs text-zinc-500">{indicador.unidade}</p>
       </figcaption>
 
       <svg viewBox={`0 0 ${L} ${A}`} className="w-full">
@@ -110,14 +110,14 @@ export function IndicadorChart({
          * Escala logarítmica precisa ser dita. Sem o aviso, o leitor lê a
          * queda de 1994 como suave quando ela foi de duas ordens de grandeza.
          */
-        <p className="mt-1 text-[10px] text-amber-600/80">
+        <p className="mt-1 text-xs text-amber-500">
           Eixo vertical em escala logarítmica — cada altura igual representa uma
           multiplicação, não uma soma.
         </p>
       )}
 
       {/* A atribuição não é opcional — a curva não é do autor. */}
-      <p className="mt-2 text-[10px] text-zinc-500">
+      <p className="mt-2 text-xs text-zinc-500">
         Fonte:{" "}
         {fonte
           ? `${fonte.titulo}${fonte.publicacao ? ` — ${fonte.publicacao}` : ""}`

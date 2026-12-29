@@ -166,6 +166,12 @@ describe("defasagemDaFatia", () => {
   it("nunca é negativa", () => {
     expect(defasagemDaFatia(-500000)).toBe(0);
   });
+
+  it("na virada da era não conta um ano zero", () => {
+    expect(defasagemDaFatia(-1)).toBe(0);
+    expect(defasagemDaFatia(1)).toBe(1);
+    expect(defasagemDaFatia(50)).toBe(50);
+  });
 });
 
 describe("precisaoBaixa", () => {

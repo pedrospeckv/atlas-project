@@ -41,14 +41,14 @@ export function ConexoesDoEvento({
   const linha = (p: Ponta, verbo: Verbo) => (
     <li key={`${p.conexao.de}|${p.conexao.para}|${p.conexao.tipo}`} className="space-y-1">
       <Link href={p.href} className="group/c block">
-        <span className="mr-3 font-mono text-[10px] uppercase tracking-widest text-amber-500/70"><L pt={verbo[0]} en={verbo[1]} es={verbo[2]} /></span>
+        <span className="mr-3 font-mono text-xs uppercase tracking-widest text-amber-500"><L pt={verbo[0]} en={verbo[1]} es={verbo[2]} /></span>
         <span className="mr-2 font-mono text-xs text-zinc-500"><Data v={p.data} /></span>
         <span className="font-serif text-lg leading-snug text-zinc-200 transition-colors group-hover/c:text-amber-500">
           {p.titulo}
         </span>
       </Link>
       <p className="max-w-[62ch] text-sm leading-relaxed text-zinc-500 [text-wrap:balance]">{p.conexao.nota}</p>
-      <p className="font-mono text-[10px] tracking-wide text-zinc-600">
+      <p className="font-mono text-xs tracking-wide text-zinc-500">
         {p.conexao.fontes.map((f) => fontes.get(f)?.titulo ?? f).join(" · ")}
       </p>
     </li>
@@ -58,13 +58,13 @@ export function ConexoesDoEvento({
     <div className="space-y-6 border-l border-zinc-800 pl-5">
       {antes.length > 0 && (
         <div>
-          <p className="mb-3 font-mono text-[10px] tracking-widest text-zinc-600"><L pt="ANTES" en="BEFORE" es="ANTES" /></p>
+          <p className="mb-3 font-mono text-xs tracking-widest text-zinc-500"><L pt="ANTES" en="BEFORE" es="ANTES" /></p>
           <ul className="space-y-5">{antes.map((p) => linha(p, VERBO_ANTES[p.conexao.tipo]))}</ul>
         </div>
       )}
       {depois.length > 0 && (
         <div>
-          <p className="mb-3 font-mono text-[10px] tracking-widest text-zinc-600"><L pt="DEPOIS" en="AFTER" es="DESPUÉS" /></p>
+          <p className="mb-3 font-mono text-xs tracking-widest text-zinc-500"><L pt="DEPOIS" en="AFTER" es="DESPUÉS" /></p>
           <ul className="space-y-5">{depois.map((p) => linha(p, VERBO_DEPOIS[p.conexao.tipo]))}</ul>
         </div>
       )}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import path from "node:path";
-import { describe, it, expect, vi } from "vitest";
-import { render, fireEvent, within } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { render, fireEvent, waitFor, within } from "@testing-library/react";
 import {
   Atlas,
   VIAGENS_NO_MAPA,
@@ -11,6 +11,7 @@ import {
 } from "./Atlas";
 import { semAnoCru } from "@/components/testes/dom";
 import { carregarAcervo } from "@/lib/conteudo/carregar";
+import { acervoDoMapa } from "@/lib/conteudo/mapa";
 import { carregarMundo } from "@/lib/geo/mundo";
 import { anoFracionarioDe } from "@/lib/conteudo/tempo";
 
@@ -34,8 +35,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-const acervo = await carregarAcervo(path.join(process.cwd(), "conteudo"));
+/* O mesmo recorte que a página inicial entrega: se o mapa ler um campo que saiu, falha aqui. */
+const acervo = acervoDoMapa(await carregarAcervo(path.join(process.cwd(), "conteudo")));
 const mundo = await carregarMundo();
+
+/* A vista fica guardada na aba; cada teste é um acesso novo. */
+beforeEach(() => sessionStorage.clear());
 
 function montar() {
   const utils = render(
@@ -436,7 +441,7 @@ describe("Atlas", () => {
       /* Tela de 1080: sobra para 1472 px de mapa. */
       expect(tamanhoDoMapa(1888, 1080)).toEqual({ largura: 1472, altura: 780 });
       /* Janela baixa: a altura é que limita, não a largura. */
-      expect(tamanhoDoMapa(1648, 720)).toEqual({ largura: 900, altura: 477 });
+      expect(tamanhoDoMapa(1648, 720)).toEqual({ largura: 792, altura: 420 });
     });
 
     it("não passa do teto nem em monitor enorme", () => {
@@ -455,8 +460,9 @@ describe("Atlas", () => {
       expect(cheia.altura).toBeGreaterThan(normal.altura);
     });
 
-    it("não encolhe abaixo do tamanho do globo quando a página tem espaço", () => {
-      expect(tamanhoDoMapa(1000, 500).largura).toBe(900);
+    it("numa janela de notebook cede altura para a barra de tempo, até um piso", () => {
+      expect(tamanhoDoMapa(1334, 657).altura + 300).toBeLessThanOrEqual(661);
+      expect(tamanhoDoMapa(1000, 500).largura).toBe(680);
     });
 
     it("no celular cabe na largura da tela, sem rolar de lado", () => {
@@ -563,6 +569,27 @@ describe("Atlas", () => {
       } finally {
         proto.requestFullscreen = antes;
       }
+    });
+
+    it("recusada, o mapa cobre a janela, e Escape devolve a página", async () => {
+      const { container } = montar();
+      const proto = Element.prototype as unknown as {
+        requestFullscreen?: () => Promise<void>;
+      };
+      const antes = proto.requestFullscreen;
+      proto.requestFullscreen = () => Promise.reject(new Error("não permitido"));
+      try {
+        fireEvent.click(botao(container));
+        await waitFor(() => expect(botao(container).getAttribute("aria-pressed")).toBe("true"));
+      } finally {
+        proto.requestFullscreen = antes;
+      }
+      expect((container.firstChild as HTMLElement).className).toContain("fixed inset-0");
+      await waitFor(() => expect(document.documentElement.style.overflow).toBe("hidden"));
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(botao(container).getAttribute("aria-pressed")).toBe("false");
+      expect(document.documentElement.style.overflow).toBe("");
     });
   });
 
@@ -671,8 +698,32 @@ describe("Atlas", () => {
       expect(grupo.textContent).toContain("1.0×");
     });
 
-    /* O zoom é do mapa: no globo, aproximar não revela o que girar não revela. */
-    it("não oferece ampliação no globo", () => {
+    it("no teclado, setas giram o globo e movem o mapa ampliado, e 0 volta", () => {
+      const { container } = montar();
+      const caixa = container.querySelector("div.touch-none") as HTMLElement;
+      expect(caixa.tabIndex).toBe(0);
+      const parado = traco(container);
+      fireEvent.keyDown(caixa, { key: "ArrowRight" });
+      expect(traco(container)).not.toBe(parado);
+
+      fireEvent.click(modo(container, "Mapa"));
+      const inteiro = traco(container);
+      /* Com o mundo inteiro à vista a seta é da página, que rola. */
+      expect(fireEvent.keyDown(caixa, { key: "ArrowRight" })).toBe(true);
+      expect(traco(container)).toBe(inteiro);
+
+      fireEvent.keyDown(caixa, { key: "+" });
+      fireEvent.keyDown(caixa, { key: "+" });
+      const ampliado = traco(container);
+      expect(ampliado).not.toBe(inteiro);
+      expect(fireEvent.keyDown(caixa, { key: "ArrowRight" })).toBe(false);
+      expect(traco(container)).not.toBe(ampliado);
+      fireEvent.keyDown(caixa, { key: "0" });
+      expect(traco(container)).toBe(inteiro);
+    });
+
+    /* Sem WebGL, como aqui, o globo é o 2D, que não amplia. O 3D tem os mesmos botões do mapa. */
+    it("não oferece ampliação no globo 2D", () => {
       const { container } = montar();
       expect(container.querySelector('[aria-label="Ampliação"]')).toBeNull();
     });
@@ -697,6 +748,81 @@ describe("Atlas", () => {
       fireEvent.click(modo(container, "Mapa"));
       fireEvent.click(modo(container, "Globo"));
       expect(traco(container)).toBe(girado);
+    });
+  });
+
+  describe("achar, voltar e recuar", () => {
+    const cartaoDe = (c: HTMLElement) => c.querySelector<HTMLElement>("section[aria-label='País selecionado']");
+    const botaoDe = (c: HTMLElement, nome: string) =>
+      [...c.querySelectorAll("button")].find((b) => b.textContent === nome)!;
+
+    it("a busca acha o país sem acento, abre o cartão com o foco nele, e Escape fecha", async () => {
+      const { container, getByLabelText } = montar();
+      const campo = getByLabelText("Buscar país");
+      fireEvent.change(campo, { target: { value: "italia" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+
+      const cartao = cartaoDe(container)!;
+      expect(within(cartao).getByRole("heading", { name: "Itália" })).toBeTruthy();
+      await waitFor(() => expect(document.activeElement).toBe(cartao));
+
+      fireEvent.keyDown(cartao, { key: "Escape" });
+      expect(cartaoDe(container)).toBeNull();
+      expect(document.activeElement).toBe(container.querySelector("div.touch-none"));
+    });
+
+    it("sair para o dossiê e voltar devolve a data, o modo e o país", () => {
+      const ida = montar();
+      ida.irPara("1920");
+      fireEvent.click(botaoDe(ida.container, "Mapa"));
+      const campo = ida.getByLabelText("Buscar país");
+      fireEvent.change(campo, { target: { value: "brasil" } });
+      fireEvent.keyDown(campo, { key: "Enter" });
+      ida.unmount();
+
+      const volta = montar();
+      expect(Number(volta.barra.value)).toBe(1920);
+      expect(botaoDe(volta.container, "Mapa").getAttribute("aria-pressed")).toBe("true");
+      expect(within(cartaoDe(volta.container)!).getByRole("heading", { name: "Brasil" })).toBeTruthy();
+    });
+
+    it("clicar no mapa seleciona; soltar depois de arrastar, não", () => {
+      const { container } = montar();
+      const caixa = container.querySelector("div.touch-none") as HTMLElement;
+      const pais = () => container.querySelector("svg > g[data-camada=paises] > path")!;
+
+      fireEvent.pointerDown(pais(), { clientX: 450, clientY: 280, pointerId: 1 });
+      fireEvent.pointerMove(caixa, { clientX: 520, clientY: 280, pointerId: 1 });
+      fireEvent.pointerUp(caixa, { clientX: 520, clientY: 280, pointerId: 1 });
+      fireEvent.click(pais());
+      expect(cartaoDe(container)).toBeNull();
+
+      /* Um tremor de dois pixels ainda é clique. */
+      fireEvent.pointerDown(pais(), { clientX: 450, clientY: 280, pointerId: 1 });
+      fireEvent.pointerMove(caixa, { clientX: 452, clientY: 280, pointerId: 1 });
+      fireEvent.pointerUp(caixa, { clientX: 452, clientY: 280, pointerId: 1 });
+      fireEvent.click(pais());
+      expect(cartaoDe(container)).toBeTruthy();
+    });
+
+    it("os mapas anteriores ao acervo são alcançáveis, num trecho à parte da barra", () => {
+      const { container, barra } = montar();
+      const comeco = Number(barra.min);
+      fireEvent.click(botaoDe(container, "Mapas mais antigos"));
+      expect(Number(barra.min)).toBeLessThan(comeco);
+      expect(Number(barra.max)).toBeLessThanOrEqual(comeco);
+      expect(Number(barra.value)).toBeLessThan(comeco);
+      semAnoCru(container);
+
+      fireEvent.click(botaoDe(container, "Voltar ao período com dossiês"));
+      expect(Number(barra.min)).toBe(comeco);
+    });
+
+    it("a fatia de uma data antes de Cristo é a do ano escrito, sem um ano de diferença", () => {
+      const { container, irPara } = montar();
+      irPara("-500");
+      expect(container.textContent).toContain("Fronteiras de 500 a.C.");
+      expect(container.textContent).not.toMatch(/500 a\.C\., \d+ anos? antes/);
     });
   });
 
