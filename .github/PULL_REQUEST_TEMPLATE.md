@@ -5,7 +5,7 @@ O CI vai rodar `pnpm validar`, tipos, testes, lint e build sozinho.
 
 ## O que este PR faz
 
-<!-- Uma ou duas frases. Se é um país novo, diga qual. -->
+<!-- Uma ou duas frases: qual correção, tradução, período, obra ou revisão de links. -->
 
 ## De onde vem
 
@@ -22,8 +22,9 @@ com ajuda de IA — links verossímeis que nunca existiram.)
 - [ ] `pnpm validar` passa
 - [ ] `pnpm test` passa
 - [ ] toda afirmação tem fonte, e nenhuma URL foi inventada
-- [ ] se é país novo: acende no mapa da página inicial numa data dos períodos
-- [ ] se é país novo: `docs/cobertura.md` regerado (`pnpm tsx scripts/cobertura.ts`)
+- [ ] se é período ou obra novo: aparece no dossiê e na página do país
+- [ ] se é tradução: ids e campos originais foram mantidos
+- [ ] se é revisão de links: os endereços conferidos respondem
 
 ## Em dúvida sobre algo?
 

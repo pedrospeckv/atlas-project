@@ -19,7 +19,7 @@ body:
     attributes:
       label: Onde está o erro
       description: O link da página, e se possível a seção (o texto do período, um acontecimento, uma conexão, uma obra).
-      placeholder: https://globe-project-roan.vercel.app/pais/MEX/mx-revolucao — acontecimento de 1917
+      placeholder: https://atlas-mundo.vercel.app/pais/MEX/mx-revolucao — acontecimento de 1917
     validations:
       required: true
 

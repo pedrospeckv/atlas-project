@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://globe-project-roan.vercel.app"),
+  metadataBase: new URL("https://atlas-mundo.vercel.app"),
   title: {
     default: "Atlas — fronteiras de qualquer data entre 123.000 a.C. e hoje",
     template: "%s — Atlas",

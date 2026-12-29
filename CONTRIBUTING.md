@@ -1,12 +1,14 @@
 # Contribuir
 
-Obrigado por chegar até aqui. Este atlas cobre **166 de 174 países** (95,4% —
-ver [`docs/cobertura.md`](docs/cobertura.md)), e o que sobrou é justo o que um
-projeto aberto faz melhor: os casos difíceis e disputados, que ninguém deveria
-escrever sozinho. Se você quer ajudar, escrever é a contribuição mais valiosa
-que existe aqui, e a que menos depende de qualquer outra pessoa.
+Os [174 países e territórios do mapa](docs/cobertura.md) já têm dossiê.
+Você pode ajudar a revisar fontes e links, corrigir datas, ampliar um período, acrescentar uma obra ou traduzir um texto.
 
-Comece por [`docs/cobertura.md`](docs/cobertura.md): é a lista de quem falta.
+Para começar sem programar, escolha uma afirmação no [Atlas](https://atlas-mundo.vercel.app/),
+confira a referência e, se encontrar um erro, [abra uma issue](https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml).
+Inclua o país, o período, o trecho, a correção e a fonte.
+
+O acervo usa IA como ferramenta de autoria — pesquisa, estruturação e redação —,
+com revisão e fonte obrigatória; o tutor do período usa a chave do leitor.
 
 ## A regra que resume o projeto
 
@@ -31,27 +33,29 @@ Três consequências práticas:
 
 | tipo | onde | dificuldade |
 |---|---|---|
-| **um país novo** | `conteudo/paises/` | escrever muito, programar quase nada |
-| um período novo num país que já existe | `conteudo/paises/<pais>.json` | menor ainda |
+| um período novo ou uma obra num país que já existe | `conteudo/paises/<pais>.json`, `conteudo/obras/` | menor ainda |
 | corrigir erro de fato, com fonte ([abrir issue](https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml)) | qualquer lugar | pequena |
+| traduzir um texto para inglês ou espanhol | `conteudo/traducoes/` | pequena |
+| revisar links e fontes | `conteudo/fontes/fontes.json` | pequena |
 | nota de livro, figura, evento, ilha | `conteudo/notas/`, `figuras/`, ... (molde de nota de livro: `docs/exemplos/livros/`) | pequena |
 | fatia de fronteira de uma data que falta | `conteudo/fatias/` | precisa de base real, ver abaixo |
 | mapa, interface, desempenho | `lib/geo/`, `components/` | precisa de TypeScript |
 
-### Um país novo
+### Um período ou uma obra
 
 O guia passo a passo, com um exemplo real, está em
-[`docs/adicionar-um-pais.md`](docs/adicionar-um-pais.md). O resumo:
+[`docs/adicionar-um-pais.md`](docs/adicionar-um-pais.md). O resumo para um período novo:
 
-1. Escolha um país de `docs/cobertura.md`, e **abra uma issue dizendo qual** — para
+1. Abra uma issue dizendo qual país e período — para
    duas pessoas não escreverem o mesmo.
-2. Crie `conteudo/paises/<nome-em-portugues>.json`.
-3. Divida a história dele em **períodos**. Período é um recorte com rótulo próprio
-   — "Grão-Principado de Moscou", não "Idade Média". Entre 6 e 16 é a faixa dos que
-   já existem.
-4. Cada período com prosa precisa de pelo menos uma fonte em
+2. Edite `conteudo/paises/<pais>.json` e acrescente o período. Período é um recorte
+   com rótulo próprio — "Grão-Principado de Moscou", não "Idade Média". Entre 6 e 16
+   é a faixa dos que já existem.
+3. Cada período com prosa precisa de pelo menos uma fonte em
    `conteudo/fontes/fontes.json`.
-5. `pnpm validar && pnpm test`.
+4. `pnpm validar && pnpm test`.
+
+Uma obra entra em `conteudo/obras/<pais>.json` e aparece no período a que pertence.
 
 ### Uma fatia de fronteira
 
@@ -61,13 +65,12 @@ em prosa, e o build recusa em geometria. Ver `scripts/fatias-locais.ts`, que
 explica o contrato, e `scripts/gerar-fatias-corrigidas.ts`, que mostra o caso de
 derivar uma fatia corrigida de outra.
 
-## Um país novo é um arquivo novo, e nada mais
+## Cada país é um arquivo, e nada mais
 
-Vale dizer explicitamente, porque em muitos projetos não é assim: **o seu PR de
-país não precisa tocar em nenhum arquivo compartilhado.** Você cria
+Vale dizer explicitamente, porque em muitos projetos não é assim: **um período novo
+não precisa tocar em nenhum arquivo compartilhado.** Você edita
 `conteudo/paises/<pais>.json`, acrescenta as fontes que citou, e pronto. Nenhuma
-tabela central, nenhum registro, nenhum `index` para atualizar — logo, nenhum
-conflito com o PR de outra pessoa que está escrevendo outro país.
+tabela central, nenhum registro, nenhum `index` para atualizar.
 
 Até 2026-08-19 não era assim: havia uma tabela à mão em `lib/geo/iso.ts` que
 traduzia o código numérico do mapa (`"076"`) para o alpha-3 do conteúdo (`"BRA"`),
@@ -89,8 +92,8 @@ pnpm test
 ```
 
 Depois: branch, commit, PR. O CI roda `validar`, tipos, testes, lint e build em
-cada PR, e a Vercel publica um preview — dá para ver o seu país no mapa antes de
-alguém revisar.
+cada PR, e a Vercel publica um preview — dá para ver a sua alteração no mapa antes
+de alguém revisar.
 
 ### Sobre as mensagens de commit
 
@@ -101,9 +104,11 @@ PR de conteúdo, mas é o costume da casa e ajuda muito quem vier depois. Veja
 
 ### Idioma
 
-O conteúdo é em **português**. O código, os identificadores e os comentários também
-— `periodos`, `fontes`, `rotulo`. Nomes de países dentro da geometria ficam como a
-base os traz, em inglês, e é `lib/geo/nomes.ts` que cuida das grafias.
+O conteúdo original é em **português**; inglês e espanhol ficam em
+`conteudo/traducoes/` como camada por cima — campo ausente cai no português. O
+código, os identificadores e os comentários também são em português — `periodos`,
+`fontes`, `rotulo`. Nomes de países dentro da geometria ficam como a base os traz,
+em inglês, e é `lib/geo/nomes.ts` que cuida das grafias.
 
 ## O que provavelmente será recusado
 

@@ -7,12 +7,12 @@ const RAIZ = path.join(process.cwd(), "conteudo");
 // O atlas já teve 824 páginas estáticas sem sitemap — o Google não tinha como
 // descobrir nenhuma. Este arquivo existe para o conteúdo ser encontrável, não
 // para ranquear: cada rota gerada por `generateStaticParams` aparece aqui uma vez.
-const BASE = "https://globe-project-roan.vercel.app";
+const BASE = "https://atlas-mundo.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const acervo = await carregarAcervo(RAIZ);
 
-  const estaticas: MetadataRoute.Sitemap = ["", "/notas", "/biblioteca"].map(
+  const estaticas: MetadataRoute.Sitemap = ["", "/sobre", "/notas", "/biblioteca"].map(
     (rota) => ({ url: `${BASE}${rota}` })
   );
 
