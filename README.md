@@ -1,4 +1,4 @@
-# Atlas
+# [![Atlas — A história do mundo em mapas](app/opengraph-image.png)](https://atlas-mundo.vercel.app/)
 
 Um atlas histórico e geopolítico navegável, feito para **estudar**: um mapa que
 mostra as fronteiras de qualquer data entre 123.000 a.C. e hoje, e dossiês que
@@ -128,6 +128,12 @@ As fronteiras históricas vêm do
 A. Ourednik, sob CC BY-SA 4.0. A fatia moderna vem do
 [Natural Earth](https://www.naturalearthdata.com/) (domínio público), via
 [world-atlas](https://github.com/topojson/world-atlas).
+
+O relevo combina ETOPO1 e GMTED2010 via Terrain Tiles. Os [créditos completos
+dos dados de relevo](LICENSE-CONTEUDO.md) incluem ArcticDEM e as demais bases.
+O globo da capa usa imagens Blue Marble e Black Marble da NASA Earth Observatory.
+Os [arquivos da marca](public/marca/) incluem o símbolo, a assinatura em SVG
+para fundos claros e escuros e o avatar.
 
 Duas licenças, e [`LICENSE-CONTEUDO.md`](LICENSE-CONTEUDO.md) diz qual pasta segue
 qual:

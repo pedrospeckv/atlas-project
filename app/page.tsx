@@ -5,6 +5,8 @@ import { BarraDoTopo } from "@/components/design/BarraDoTopo";
 import { carregarAcervo } from "@/lib/conteudo/carregar";
 import { carregarMundo } from "@/lib/geo/mundo";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const acervo = await carregarAcervo(path.join(process.cwd(), "conteudo"));
   const mundo = await carregarMundo();

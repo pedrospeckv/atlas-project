@@ -26,6 +26,15 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* A assinatura começa pelo símbolo. Em telas estreitas só ele fica visível. */
+.marca-atlas {
+  background: url("/marca/atlas-claro.svg") left center / auto 100% no-repeat;
+}
+
+:root[data-tema="claro"] .marca-atlas {
+  background-image: url("/marca/atlas-escuro.svg");
+}
+
 /*
  * Rolagem de painel (o índice lateral do dossiê): sem barra de sistema — o
  * índice rola sozinho até o item em leitura, e a roda do mouse e o Tab

@@ -20,7 +20,7 @@ interface Props {
 export function BarraDoTopo({ voltar, links = [], largura = "max-w-6xl" }: Props) {
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
-      <div className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 sm:px-6 ${largura}`}>
+      <div className={`mx-auto flex h-14 items-center justify-between gap-1 px-2 min-[380px]:px-4 sm:gap-4 sm:px-6 ${largura}`}>
         {voltar ? (
           <Link
             href={voltar.href}
@@ -29,8 +29,8 @@ export function BarraDoTopo({ voltar, links = [], largura = "max-w-6xl" }: Props
             ← <Traduzido pt={voltar.rotulo} />
           </Link>
         ) : (
-          <Link href="/" className="font-serif text-2xl leading-none tracking-tight text-zinc-100">
-            Atlas
+          <Link href="/" className="marca-atlas h-8 w-8 shrink-0 min-[440px]:w-[109px]">
+            <span className="sr-only">Atlas</span>
           </Link>
         )}
         <div className="flex items-center gap-1">
@@ -38,7 +38,7 @@ export function BarraDoTopo({ voltar, links = [], largura = "max-w-6xl" }: Props
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-full px-3 py-1.5 text-sm text-zinc-400 transition-colors hover:text-zinc-100"
+              className="rounded-full px-1 py-1.5 text-sm text-zinc-400 transition-colors hover:text-zinc-100 min-[380px]:px-2 sm:px-3"
             >
               <Traduzido pt={l.rotulo} />
             </Link>

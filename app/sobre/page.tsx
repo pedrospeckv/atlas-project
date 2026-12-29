@@ -145,6 +145,13 @@ export default function SobrePage() {
               es="— el build rechaza el contenido que no la tiene, y CI vuelve a comprobarlo en cada PR."
             />
           </p>
+          <p className="leading-relaxed text-zinc-400 [text-wrap:pretty]">
+            <L
+              pt="Usamos IA na pesquisa, na organização das fontes e na redação do acervo. Os textos passam por revisão. Se encontrar um erro, envie o trecho e a fonte que o corrige."
+              en="We use AI to research, organize sources and draft entries. We review the texts. If you find an error, please send the passage and a source for the correction."
+              es="Usamos IA para investigar, organizar las fuentes y redactar los textos. Revisamos el contenido. Si encuentras un error, envíanos el fragmento y una fuente para corregirlo."
+            />
+          </p>
         </section>
 
         <section className="space-y-4">
@@ -201,6 +208,19 @@ export default function SobrePage() {
               es="(dominio público). Dos fechas — 1938 y 1945 — se corrigen frente a la base, y la auditoría de anacronismos del repositorio registra qué cambió y por qué."
             />
           </p>
+          <p className="leading-relaxed text-zinc-400">
+            <L
+              pt="O relevo usa dados ETOPO1 e GMTED2010 dos Terrain Tiles. Consulte os"
+              en="The terrain uses ETOPO1 and GMTED2010 data from Terrain Tiles. See the"
+              es="El relieve usa datos ETOPO1 y GMTED2010 de Terrain Tiles. Consulta los"
+            />{" "}
+            <a
+              href="https://github.com/pedrospeckv/globe-project/blob/master/LICENSE-CONTEUDO.md"
+              className="text-zinc-100 underline decoration-amber-500/50 underline-offset-4 hover:text-amber-500"
+            >
+              <L pt="créditos completos" en="full credits" es="créditos completos" />
+            </a>.
+          </p>
         </section>
 
         <section className="space-y-3">
@@ -209,9 +229,9 @@ export default function SobrePage() {
           </h2>
           <p className="text-lg leading-relaxed text-zinc-300 [text-wrap:pretty]">
             <L
-              pt="Sim, por favor. O mapa cobre quase todos os países; o que sobrou é justo o que um projeto aberto faz melhor — casos disputados, períodos pós-2018, correção de erro de fato com fonte. Cada afirmação precisa de fonte, e quem escreve conta o que não conseguiu achar: este atlas não tem vergonha de buraco, tem de invenção."
-              en="Yes, please. The map covers almost every country; what remains is exactly what an open project does best — disputed cases, post-2018 periods, correcting factual errors with sources. Every claim needs a source, and contributors say what they could not find: this atlas is not ashamed of gaps, but of inventions."
-              es="Sí, por favor. El mapa cubre casi todos los países; lo que falta es justo lo que un proyecto abierto hace mejor: casos disputados, períodos posteriores a 2018, corrección de errores de hecho con fuentes. Cada afirmación necesita una fuente, y quien escribe cuenta lo que no pudo encontrar: este atlas no se avergüenza de los vacíos, sino de las invenciones."
+              pt="Todos os países e territórios representados no mapa têm dossiê. Você pode corrigir uma data, ampliar um período, sugerir uma obra ou revisar uma tradução. Cite as fontes e indique o que ficou em aberto."
+              en="Every country and territory on the map has a dossier. You can correct a date, expand a period, suggest a book or review a translation. Cite your sources and flag any open questions."
+              es="Todos los países y territorios del mapa tienen un dosier. Puedes corregir una fecha, ampliar un período, sugerir una obra o revisar una traducción. Cita tus fuentes e indica qué dudas quedan pendientes."
             />
           </p>
           <p className="leading-relaxed text-zinc-400 [text-wrap:pretty]">
