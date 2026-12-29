@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   agruparPorHost,
+  bater,
   causaDe,
   classificar,
   coletarUrls,
@@ -65,6 +66,20 @@ describe("coletarUrls", () => {
     );
     expect(achados).toHaveLength(1);
     expect(achados[0].campo).toBe("[1].url");
+  });
+});
+
+describe("bater", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.each([200, 404, 410])("confirma um HEAD 404 com GET %i", async (status) => {
+    const buscar = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response("página", { status }));
+    vi.stubGlobal("fetch", buscar);
+
+    expect(await bater("https://exemplo.org/obra")).toEqual({ status });
+    expect(buscar.mock.calls.map(([, opcoes]) => opcoes.method)).toEqual(["HEAD", "GET"]);
   });
 });
 

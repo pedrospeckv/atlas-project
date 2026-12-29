@@ -20,11 +20,11 @@ jobs:
   conferir:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
@@ -72,11 +72,11 @@ jobs:
   links:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
@@ -87,11 +87,20 @@ jobs:
       # nos mesmos 391 endereços do Commons — e é a Wikimedia que paga essa
       # conta, não este repositório.
       - name: Cache dos endereços já conferidos
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cache/links.json
-          key: links-${{ github.run_id }}
+          key: links-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: links-
 
       - name: Endereços — os que o acervo cita existem?
         run: pnpm conferir-links
+
+      # Mesmo quando um link quebra, aproveite os demais que responderam.
+      # O verificador sempre testa de novo os mortos e os incertos.
+      - name: Guardar a conferência de links
+        if: ${{ !cancelled() && hashFiles('.cache/links.json') != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: .cache/links.json
+          key: links-${{ github.run_id }}-${{ github.run_attempt }}

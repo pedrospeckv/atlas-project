@@ -190,10 +190,10 @@ const SEM_RESPOSTA = 0;
  *
  * `HEAD` traz só o cabeçalho e não baixa a imagem — a diferença entre alguns
  * quilobytes e alguns megabytes vezes as centenas de arquivos do Commons. Mas
- * nem todo servidor implementa: 405 e 501 são a recusa do método, não do
- * recurso, e ali o `GET` é a única maneira de saber.
+ * alguns sites devolvem 404 para HEAD mesmo quando a página abre. Confirme
+ * a ausência com GET antes de reprovar a fonte, sem baixar o corpo inteiro.
  */
-async function bater(url: string): Promise<Resposta> {
+export async function bater(url: string): Promise<Resposta> {
   async function tentar(method: "HEAD" | "GET"): Promise<number> {
     const r = await fetch(url, {
       method,
@@ -201,12 +201,15 @@ async function bater(url: string): Promise<Resposta> {
       headers: { "User-Agent": AGENTE },
       signal: AbortSignal.timeout(ESPERA_MS),
     });
+    await r.body?.cancel();
     return r.status;
   }
 
   try {
     const status = await tentar("HEAD");
-    if (status === 405 || status === 501) return { status: await tentar("GET") };
+    if (status === 405 || status === 501 || classificar(status) === "morto") {
+      return { status: await tentar("GET") };
+    }
     return { status };
   } catch (e) {
     return { status: SEM_RESPOSTA, causa: causaDe(e) };
