@@ -80,7 +80,7 @@ const ESPERA_MS = 10_000;
  * um agente que se apresenta é o que a política deles pede de robô.
  */
 const AGENTE =
-  "AtlasBot/0.1 (https://github.com/pedrospeckv/globe-project; verificador de links)";
+  "AtlasBot/0.1 (https://github.com/pedrospeckv/atlas-project; verificador de links)";
 
 /** Um endereço encontrado no acervo, com o caminho de volta até ele. */
 export interface Achado {

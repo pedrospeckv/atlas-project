@@ -114,7 +114,7 @@ Quem for mexer em conteúdo passa quase todo o tempo em `conteudo/` e
 
 ## Contribuir
 
-Encontrou uma data errada? [Abra uma issue com a fonte](https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml).
+Encontrou uma data errada? [Abra uma issue com a fonte](https://github.com/pedrospeckv/atlas-project/issues/new?template=erro-de-fato.yml).
 Também dá para ampliar um período, acrescentar uma obra, revisar uma tradução, conferir links ou melhorar o mapa.
 
 Leia [`CONTRIBUTING.md`](CONTRIBUTING.md). A regra que resume o projeto: **toda

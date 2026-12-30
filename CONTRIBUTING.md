@@ -4,7 +4,7 @@ Os [174 países e territórios do mapa](docs/cobertura.md) já têm dossiê.
 Você pode ajudar a revisar fontes e links, corrigir datas, ampliar um período, acrescentar uma obra ou traduzir um texto.
 
 Para começar sem programar, escolha uma afirmação no [Atlas](https://atlas-mundo.vercel.app/),
-confira a referência e, se encontrar um erro, [abra uma issue](https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml).
+confira a referência e, se encontrar um erro, [abra uma issue](https://github.com/pedrospeckv/atlas-project/issues/new?template=erro-de-fato.yml).
 Inclua o país, o período, o trecho, a correção e a fonte.
 
 O acervo usa IA como ferramenta de autoria — pesquisa, estruturação e redação —,
@@ -34,7 +34,7 @@ Três consequências práticas:
 | tipo | onde | dificuldade |
 |---|---|---|
 | um período novo ou uma obra num país que já existe | `conteudo/paises/<pais>.json`, `conteudo/obras/` | menor ainda |
-| corrigir erro de fato, com fonte ([abrir issue](https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml)) | qualquer lugar | pequena |
+| corrigir erro de fato, com fonte ([abrir issue](https://github.com/pedrospeckv/atlas-project/issues/new?template=erro-de-fato.yml)) | qualquer lugar | pequena |
 | traduzir um texto para inglês ou espanhol | `conteudo/traducoes/` | pequena |
 | revisar links e fontes | `conteudo/fontes/fontes.json` | pequena |
 | nota de livro, figura, evento, ilha | `conteudo/notas/`, `figuras/`, ... (molde de nota de livro: `docs/exemplos/livros/`) | pequena |

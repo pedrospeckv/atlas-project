@@ -216,7 +216,7 @@ export default function SobrePage() {
               es="El relieve usa datos ETOPO1 y GMTED2010 de Terrain Tiles. Consulta los"
             />{" "}
             <a
-              href="https://github.com/pedrospeckv/globe-project/blob/master/LICENSE-CONTEUDO.md"
+              href="https://github.com/pedrospeckv/atlas-project/blob/master/LICENSE-CONTEUDO.md"
               className="text-zinc-100 underline decoration-amber-500/50 underline-offset-4 hover:text-amber-500"
             >
               <L pt="créditos completos" en="full credits" es="créditos completos" />
@@ -239,14 +239,14 @@ export default function SobrePage() {
             <L pt="O guia completo, com a regra da fonte e o passo a passo de um país novo, está no" en="The full guide, with the sourcing rule and steps for adding a new country, is in the" es="La guía completa, con la regla de las fuentes y los pasos para añadir un país nuevo, está en" />{" "}
 
             <a
-              href="https://github.com/pedrospeckv/globe-project/blob/master/CONTRIBUTING.md"
+              href="https://github.com/pedrospeckv/atlas-project/blob/master/CONTRIBUTING.md"
               className="text-zinc-100 underline decoration-amber-500/50 underline-offset-4 transition-colors hover:text-amber-500"
             >
               <L pt="CONTRIBUTING do repositório" en="the repository's CONTRIBUTING guide" es="CONTRIBUTING del repositorio" />
             </a>
             <L pt=". Erro de fato que você encontrou?" en=". Found a factual error?" es=". ¿Encontraste un error de hecho?" />{" "}
             <a
-              href="https://github.com/pedrospeckv/globe-project/issues/new?template=erro-de-fato.yml"
+              href="https://github.com/pedrospeckv/atlas-project/issues/new?template=erro-de-fato.yml"
               className="text-zinc-100 underline decoration-amber-500/50 underline-offset-4 transition-colors hover:text-amber-500"
             >
               <L pt="Abra uma issue" en="Open an issue" es="Abre una incidencia" />

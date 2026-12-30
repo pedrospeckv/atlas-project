@@ -94,7 +94,7 @@ export function CartaoDoPais({ pais, nomeSemDossie, periodo, entidade, ano, foca
             </Link>
           ) : (
             <a
-              href="https://github.com/pedrospeckv/globe-project/blob/master/CONTRIBUTING.md"
+              href="https://github.com/pedrospeckv/atlas-project/blob/master/CONTRIBUTING.md"
               className={BOTAO}
             >
               {t("comoContribuir")}

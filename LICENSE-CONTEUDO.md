@@ -33,7 +33,7 @@ aberto.** Um estudo que qualquer um pode fechar e vender não era o objetivo.
 
 Ao reusar texto ou geometria deste projeto:
 
-> Atlas histórico (github.com/pedrospeckv/globe-project), CC BY-SA 4.0.
+> Atlas histórico (github.com/pedrospeckv/atlas-project), CC BY-SA 4.0.
 > Fronteiras derivadas de historical-basemaps, de A. Ourednik, CC BY-SA 4.0.
 
 Se você alterou algo, diga que alterou. É exigência da licença, e é o mesmo
